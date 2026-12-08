@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["192.168.1.15", "192.168.100.25"],
   devIndicators: false,
   compress: true,
   poweredByHeader: false,
@@ -45,6 +46,22 @@ const nextConfig: NextConfig = {
   compiler: {
     // Remove console logs in production
     removeConsole: process.env.NODE_ENV === "production",
+  },
+
+  // Redirects for merged admin analytics routes
+  async redirects() {
+    return [
+      {
+        source: "/admin/reports",
+        destination: "/admin/analytics",
+        permanent: true,
+      },
+      {
+        source: "/admin/analytics/overview",
+        destination: "/admin/analytics",
+        permanent: true,
+      },
+    ];
   },
 
   // Headers for better performance and caching
