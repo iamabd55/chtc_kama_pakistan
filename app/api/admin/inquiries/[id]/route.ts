@@ -14,7 +14,7 @@ export async function PATCH(
     request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const auth = await getAuthorizedAdminClient();
+    const auth = await getAuthorizedAdminClient({ allowedRoles: ["super_admin", "sales", "editor"] });
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
@@ -83,7 +83,7 @@ export async function DELETE(
     _request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const auth = await getAuthorizedAdminClient();
+    const auth = await getAuthorizedAdminClient({ allowedRoles: ["super_admin", "sales", "editor"] });
     if ("error" in auth) return auth.error;
 
     const { id } = await params;

@@ -10,7 +10,7 @@ const requireTrimmed = (value: unknown) =>
 const validRoles: AdminRole[] = ["super_admin", "editor", "sales", "hr"];
 
 export async function GET() {
-    const authorized = await getAuthorizedAdminClient();
+    const authorized = await getAuthorizedAdminClient({ requireSuperAdmin: true });
     if ("error" in authorized) return authorized.error;
 
     const { adminClient } = authorized;
@@ -61,7 +61,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-    const authorized = await getAuthorizedAdminClient();
+    const authorized = await getAuthorizedAdminClient({ requireSuperAdmin: true });
     if ("error" in authorized) return authorized.error;
 
     const { adminClient } = authorized;
@@ -118,7 +118,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function POST(request: Request) {
-    const authorized = await getAuthorizedAdminClient();
+    const authorized = await getAuthorizedAdminClient({ requireSuperAdmin: true });
     if ("error" in authorized) return authorized.error;
 
     const { adminClient } = authorized;
@@ -206,7 +206,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-    const authorized = await getAuthorizedAdminClient();
+    const authorized = await getAuthorizedAdminClient({ requireSuperAdmin: true });
     if ("error" in authorized) return authorized.error;
 
     const { adminClient } = authorized;
