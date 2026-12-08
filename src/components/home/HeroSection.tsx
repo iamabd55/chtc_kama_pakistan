@@ -65,9 +65,9 @@ const HeroSection = ({ slides }: HeroSectionProps) => {
               alt={slide.alt}
               fill
               className="hero-mobile-image object-cover object-[65%_50%] sm:object-center"
-              priority={i === 0}
+              fetchPriority={i === 0 ? "high" : undefined}
               sizes="100vw"
-              loading={i === 0 ? "eager" : "lazy"}
+              loading={i === currentSlide ? "eager" : "lazy"}
             />
           </motion.div>
         </motion.div>
