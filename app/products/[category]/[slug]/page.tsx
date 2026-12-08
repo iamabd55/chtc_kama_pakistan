@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     if (!product) return { title: "Product Not Found" };
 
-    const title = product.meta_title ?? `${product.name} — Al Nasir Motors Pakistan`;
+    const title = product.meta_title ?? `${product.name} - Al Nasir Motors Pakistan`;
     const description = product.meta_desc ?? product.short_description ?? `Learn more about the ${product.name}.`;
 
     return buildPageMetadata({

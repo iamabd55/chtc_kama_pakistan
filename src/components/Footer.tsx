@@ -17,10 +17,10 @@ interface FooterProps {
 const Footer = ({ settings }: FooterProps) => {
   const phone = settings?.officePhone ?? "+92 300 8665 060";
   const phoneHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
-  const email = settings?.supportEmail ?? "info@alnasirmotors.com.pk";
+  const email = settings?.supportEmail ?? "izhar@alnasirmotors.com";
   const officeAddress = settings?.officeAddress ?? "Al Nasir Motors Pakistan, Lahore, Punjab, Pakistan";
   const tagline = settings?.companyTagline ?? "Driven by Al Nasir Motors";
-  const footerText = settings?.footerText ?? "© 2026 Al Nasir Motors Pakistan. All rights reserved.";
+  const footerText = settings?.footerText ?? "© 2027 Al Nasir Motors Pakistan. All rights reserved.";
   const socialLinks = settings?.socialLinks ?? {};
   const socialItems: { key: string; label: string; icon: LucideIcon }[] = [
     { key: "facebook", label: "Facebook", icon: Facebook },

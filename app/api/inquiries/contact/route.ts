@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
-import { writeFile, mkdir, readFile } from "fs/promises";
-import { join } from "path";
 import { sendInquiryNotification } from "@/lib/notifications/inquiryNotifications";
 import { sendCustomerConfirmation } from "@/lib/notifications/customerConfirmation";
 import {
@@ -69,52 +67,16 @@ export async function POST(request: Request) {
                 source: "web-form",
             }).select("id, status, public_ref").maybeSingle();
 
-            if (res.error) {
+            if (res.error || !res.data?.id) {
                 console.error("[inquiry] Supabase error:", res.error);
-                throw res.error;
-            }
-
-            inserted = res.data || null;
-            inquiryReference = inserted?.public_ref || (inserted?.id ? formatInquiryReferenceFromId(inserted.id) : undefined);
-        } catch (supabaseErr) {
-            // Fallback: persist to a local file so submissions are not lost during dev/misconfiguration
-            try {
-                const dataDir = join(process.cwd(), ".data");
-                await mkdir(dataDir, { recursive: true });
-                const fallbackPath = join(dataDir, "inquiries.json");
-                const fallbackId = crypto?.randomUUID ? crypto.randomUUID() : String(Date.now());
-                const fallbackRef = formatInquiryReferenceFromId(fallbackId);
-                const record = {
-                    id: fallbackId,
-                    reference: fallbackRef,
-                    full_name: fullName,
-                    phone,
-                    email: email || null,
-                    city,
-                    inquiry_type: inquiryType,
-                    message: prefixedMessage || null,
-                    source: "web-form",
-                    created_at: new Date().toISOString(),
-                };
-
-                // Append to file (overwrite with array if not exists)
-                let existing = [] as any[];
-                try {
-                    const raw = await readFile(fallbackPath, "utf8");
-                    existing = JSON.parse(raw || "[]");
-                } catch {
-                    existing = [];
-                }
-                existing.push(record);
-                await writeFile(fallbackPath, JSON.stringify(existing, null, 2), "utf8");
-
-                inquiryReference = fallbackRef;
-                inserted = { id: fallbackId, status: "new", public_ref: fallbackRef };
-                console.warn("[inquiry] Supabase unavailable — saved inquiry to .data/inquiries.json");
-            } catch (fallbackErr) {
-                console.error("[inquiry] Supabase and fallback storage failed:", supabaseErr, fallbackErr);
                 return NextResponse.redirect(new URL("/contact?error=1", request.url), 303);
             }
+
+            inserted = res.data;
+            inquiryReference = inserted.public_ref || formatInquiryReferenceFromId(inserted.id!);
+        } catch (supabaseErr) {
+            console.error("[inquiry] Supabase unavailable:", supabaseErr);
+            return NextResponse.redirect(new URL("/contact?error=1", request.url), 303);
         }
 
         await sendInquiryNotification({

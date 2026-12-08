@@ -14,7 +14,7 @@ import { getAuthorizedAdminClient } from "@/lib/supabase/adminAuthorizedClient";
 
 export async function POST(req: NextRequest) {
     // Verify admin session
-    const access = await getAuthorizedAdminClient();
+    const access = await getAuthorizedAdminClient({ allowedRoles: ["super_admin", "editor"] });
     if ("error" in access) return access.error;
 
     const body = await req.json().catch(() => ({}));

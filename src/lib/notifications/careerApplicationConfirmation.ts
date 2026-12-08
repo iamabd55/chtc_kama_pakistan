@@ -59,7 +59,7 @@ export async function sendCareerApplicationConfirmation(payload: CareerApplicati
         await sendViaResend({
             from: fromEmail,
             to: payload.applicantEmail,
-            subject: `Application received for ${payload.jobTitle} — Al Nasir Motors Pakistan`,
+            subject: `Application received for ${payload.jobTitle} - Al Nasir Motors Pakistan`,
             html: careerApplicationConfirmationHtml(payload),
             text: `Dear ${payload.applicantName}, thank you for applying for ${payload.jobTitle} at Al Nasir Motors Pakistan. We have received your application and will review it shortly. Application ID: ${payload.applicationId || "pending"}.`,
         });

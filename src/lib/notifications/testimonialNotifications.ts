@@ -14,8 +14,8 @@ const toHtml = (payload: TestimonialNotificationPayload) => `
     <table style="border-collapse:collapse;width:100%">
       <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;width:140px">ID</td><td style="padding:6px 8px;border:1px solid #e5e7eb">${payload.testimonialId}</td></tr>
       <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600">Name</td><td style="padding:6px 8px;border:1px solid #e5e7eb">${payload.customerName}</td></tr>
-      <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600">Company</td><td style="padding:6px 8px;border:1px solid #e5e7eb">${payload.company || "—"}</td></tr>
-      <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600">Rating</td><td style="padding:6px 8px;border:1px solid #e5e7eb">${payload.rating ? `${payload.rating}/5` : "—"}</td></tr>
+      <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600">Company</td><td style="padding:6px 8px;border:1px solid #e5e7eb">${payload.company || "-"}</td></tr>
+      <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600">Rating</td><td style="padding:6px 8px;border:1px solid #e5e7eb">${payload.rating ? `${payload.rating}/5` : "-"}</td></tr>
       <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600">Review</td><td style="padding:6px 8px;border:1px solid #e5e7eb">${payload.content}</td></tr>
     </table>
     <p style="margin:16px 0 0;color:#64748b;font-size:13px">Approve or reject this testimonial in the admin panel.</p>
@@ -32,7 +32,7 @@ export async function sendTestimonialNotification(payload: TestimonialNotificati
         await sendViaResend({
             from: notificationFrom,
             to: notificationTo,
-            subject: `New testimonial pending review — ${payload.customerName}`,
+            subject: `New testimonial pending review - ${payload.customerName}`,
             html: toHtml(payload),
             text: `New testimonial from ${payload.customerName}${payload.company ? ` (${payload.company})` : ""}. Review in admin.`,
         });

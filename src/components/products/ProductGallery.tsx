@@ -40,7 +40,7 @@ export default function ProductGallery({ thumbnail, images, name, preserveMainIm
                         >
                             <Image
                                 src={allImages[activeIndex]}
-                                alt={`${name} — image ${activeIndex + 1}`}
+                                alt={`${name} - image ${activeIndex + 1}`}
                                 fill
                                 className={`${preserveMainImage && activeIndex === 0 ? "object-contain bg-black/5" : "object-cover group-hover:scale-[1.02]"} transition-transform duration-500`}
                                 sizes="(max-width: 1024px) 100vw, 60vw"
@@ -124,7 +124,7 @@ export default function ProductGallery({ thumbnail, images, name, preserveMainIm
                                 >
                                     <Image
                                         src={allImages[activeIndex]}
-                                        alt={`${name} — image ${activeIndex + 1}`}
+                                        alt={`${name} - image ${activeIndex + 1}`}
                                         fill
                                         className="object-contain"
                                         sizes="90vw"

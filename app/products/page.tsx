@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import type { Category, Product } from "@/lib/supabase/types";
 import ProductsExplorer from "@/components/products/ProductsExplorer";
@@ -5,8 +6,8 @@ import ProductsExplorer from "@/components/products/ProductsExplorer";
 export const revalidate = 60;
 
 export const metadata = {
-    title: "Products — Al Nasir Motors Pakistan",
-    description: "Browse our full range of commercial vehicles — trucks, buses, EVs and more.",
+    title: "Products - Al Nasir Motors Pakistan",
+    description: "Browse our full range of commercial vehicles - trucks, buses, EVs and more.",
 };
 
 export default async function ProductsPage() {
@@ -46,7 +47,7 @@ export default async function ProductsPage() {
                             Driven by Al Nasir Motors
                     </p>
                     <p className="text-primary-foreground/70 max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
-                        Explore our complete range of commercial vehicles — from nimble mini trucks to
+                        Explore our complete range of commercial vehicles - from nimble mini trucks to
                         heavy-duty dumpers, electric vehicles, and passenger buses.
                     </p>
                     <div className="flex items-center justify-center gap-6 mt-8 text-primary-foreground/60 text-sm">
@@ -67,7 +68,9 @@ export default async function ProductsPage() {
             </section>
 
             {/* Products explorer */}
-            <ProductsExplorer categories={cats} products={prods} />
+            <Suspense fallback={<div className="container py-12 text-center text-muted-foreground">Loading products...</div>}>
+                <ProductsExplorer categories={cats} products={prods} />
+            </Suspense>
         </>
     );
 }

@@ -41,19 +41,9 @@ const AdminLogin = () => {
     };
 
     return (
-        <div data-admin-theme="dark" className="admin-dark min-h-screen lg:min-h-[111.12vh] flex items-center justify-center bg-[#111318] relative overflow-hidden">
-            {/* Background pattern */}
-            <div className="absolute inset-0 opacity-[0.02]">
-                <div
-                    className="absolute inset-0"
-                    style={{
-                        backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E")`,
-                    }}
-                />
-            </div>
-
+        <div className="admin-dark min-h-screen  flex items-center justify-center bg-background relative overflow-hidden">
             <div className="relative w-full max-w-md mx-4">
-                <div className="bg-[#1e2230] rounded-2xl shadow-2xl border border-white/[0.06] p-8 md:p-10">
+                <div className="bg-card rounded-xl shadow-2xl border border-border p-8 md:p-10">
                     {/* Logo */}
                     <div className="text-center mb-8">
                         <Image
@@ -64,17 +54,17 @@ const AdminLogin = () => {
                             className="h-14 w-auto mx-auto mb-4"
                             priority
                         />
-                        <h1 className="font-display text-2xl font-bold text-white/85">
+                        <h1 className="font-display text-2xl font-bold text-foreground">
                             Admin Panel
                         </h1>
-                        <p className="text-sm text-white/40 mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                             Sign in to manage your website
                         </p>
                     </div>
 
                     <form onSubmit={handleLogin} className="space-y-5">
                         <div>
-                            <label className="text-sm font-medium text-white/70 mb-1.5 block">
+                            <label className="text-sm font-medium text-foreground mb-1.5 block">
                                 Email Address
                             </label>
                             <Input
@@ -88,7 +78,7 @@ const AdminLogin = () => {
                         </div>
 
                         <div>
-                            <label className="text-sm font-medium text-white/70 mb-1.5 block">
+                            <label className="text-sm font-medium text-foreground mb-1.5 block">
                                 Password
                             </label>
                             <div className="relative">
@@ -103,7 +93,7 @@ const AdminLogin = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                                 >
                                     {showPassword ? (
                                         <EyeOff className="w-4 h-4" />
@@ -116,7 +106,7 @@ const AdminLogin = () => {
 
                         <Button
                             type="submit"
-                            className="w-full h-11 font-display font-semibold text-base bg-[#e07a2f] hover:bg-[#c96a25] text-white"
+                            className="w-full h-11 font-display font-semibold text-base bg-primary hover:bg-[hsl(var(--primary-hover))] text-primary-foreground"
                             disabled={loading}
                         >
                             {loading ? (
@@ -130,8 +120,8 @@ const AdminLogin = () => {
                         </Button>
                     </form>
 
-                    <p className="text-xs text-center text-white/30 mt-6">
-                        Al Nasir Motors Pakistan — Internal Use Only
+                    <p className="text-xs text-center text-muted-foreground mt-6">
+                        Al Nasir Motors Pakistan - Internal Use Only
                     </p>
                 </div>
             </div>

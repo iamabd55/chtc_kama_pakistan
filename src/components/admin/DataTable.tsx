@@ -31,25 +31,30 @@ function DataTable<T extends { id: string }>({
 }: DataTableProps<T>) {
     if (loading) {
         return (
-            <div className="rounded-xl border border-white/[0.06] bg-[#1e2230] overflow-hidden">
-                <div className="p-10 text-center text-sm text-white/40">
-                    <div className="animate-spin rounded-full h-7 w-7 border-2 border-[#e07a2f] border-t-transparent mx-auto mb-3" />
-                    Loading records...
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+                <div className="divide-y divide-border">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                        <div key={i} className="h-16 px-4 flex items-center justify-between gap-4">
+                            <div className="h-4 w-1/3 rounded admin-skeleton" />
+                            <div className="h-4 w-1/4 rounded admin-skeleton" />
+                            <div className="h-6 w-20 rounded-full admin-skeleton" />
+                        </div>
+                    ))}
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="rounded-xl border border-white/[0.06] bg-[#1e2230] overflow-hidden">
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
             <div className="max-h-[55vh] md:max-h-[68vh] overflow-auto">
-                <Table>
-                    <TableHeader className="sticky top-0 z-10 bg-[#171b26]">
-                        <TableRow className="hover:bg-transparent border-b border-white/[0.06]">
+                <Table className="admin-records">
+                    <TableHeader className="sticky top-0 z-10 bg-muted">
+                        <TableRow className="hover:bg-transparent border-b border-border">
                         {columns.map((col, i) => (
                             <TableHead
                                 key={i}
-                                className={`h-10 sm:h-11 font-display font-semibold text-white/40 uppercase tracking-[0.08em] text-[10px] ${col.className || ""}`}
+                                className={`h-10 sm:h-11 font-display font-semibold text-muted-foreground uppercase tracking-[0.08em] text-[10px] ${col.className || ""}`}
                             >
                                 {col.header}
                             </TableHead>
@@ -61,7 +66,7 @@ function DataTable<T extends { id: string }>({
                             <TableRow>
                                 <TableCell
                                     colSpan={columns.length}
-                                    className="text-center py-10 text-white/30"
+                                    className="text-center py-10 text-muted-foreground"
                                 >
                                     {emptyMessage}
                                 </TableCell>
@@ -70,11 +75,11 @@ function DataTable<T extends { id: string }>({
                             data.map((row) => (
                                 <TableRow
                                     key={row.id}
-                                    className={`${onRowClick ? "cursor-pointer" : ""} h-12 border-white/[0.04] hover:bg-white/[0.02] transition-colors`}
+                                    className={`${onRowClick ? "cursor-pointer" : ""} h-16 border-border hover:bg-muted transition-colors`}
                                     onClick={() => onRowClick?.(row)}
                                 >
                                     {columns.map((col, i) => (
-                                        <TableCell key={i} className={`${col.className || ""} px-3 py-2 sm:px-4 sm:py-3 text-sm align-middle text-white/75`}>
+                                        <TableCell data-label={col.header} key={i} className={`${col.className || ""} px-3 py-2 sm:px-4 sm:py-3 text-sm align-middle text-foreground`}>
                                             {typeof col.accessor === "function"
                                                 ? col.accessor(row)
                                                 : (row[col.accessor] as ReactNode)}

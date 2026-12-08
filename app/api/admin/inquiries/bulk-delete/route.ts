@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthorizedAdminClient } from "@/lib/supabase/adminAuthorizedClient";
 
-/** Sentinel UUID — never used as a real PK; satisfies "DELETE requires a WHERE clause". */
+/** Sentinel UUID - never used as a real PK; satisfies "DELETE requires a WHERE clause". */
 const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
 export async function POST(request: NextRequest) {
-    const authorized = await getAuthorizedAdminClient();
+    const authorized = await getAuthorizedAdminClient({ allowedRoles: ["super_admin", "sales"] });
     if ("error" in authorized) return authorized.error;
 
     const { adminClient } = authorized;

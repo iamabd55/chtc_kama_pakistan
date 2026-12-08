@@ -225,14 +225,14 @@ export default function HeroSlidesManager({
                     {slides.map((slide, index) => (
                         <div
                             key={`${slide.imageUrl}-${index}`}
-                            className="group relative rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden transition-colors hover:border-white/[0.12]"
+                            className="group relative rounded-xl border border-border bg-muted overflow-hidden transition-colors hover:border-border"
                         >
                             <div className="flex flex-col sm:flex-row gap-3 p-3">
                                 {/* Reorder, preview, and mobile actions wrapper */}
                                 <div className="flex items-center justify-between gap-3 sm:justify-start">
                                     <div className="flex items-center gap-3">
                                         {/* Drag handle + reorder */}
-                                        <div className="flex flex-row sm:flex-col items-center justify-center gap-1.5 text-white/20">
+                                        <div className="flex flex-row sm:flex-col items-center justify-center gap-1.5 text-muted-foreground">
                                             <GripVertical className="w-4 h-4" />
                                             <div className="flex sm:flex-col gap-1">
                                                 <button
@@ -240,7 +240,7 @@ export default function HeroSlidesManager({
                                                         moveSlide(index, "up")
                                                     }
                                                     disabled={index === 0}
-                                                    className="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 transition-colors"
+                                                    className="p-0.5 rounded hover:bg-muted disabled:opacity-20 transition-colors"
                                                     title="Move up"
                                                 >
                                                     <ChevronUp className="w-3.5 h-3.5" />
@@ -252,7 +252,7 @@ export default function HeroSlidesManager({
                                                     disabled={
                                                         index === slides.length - 1
                                                     }
-                                                    className="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 transition-colors"
+                                                    className="p-0.5 rounded hover:bg-muted disabled:opacity-20 transition-colors"
                                                     title="Move down"
                                                 >
                                                     <ChevronDown className="w-3.5 h-3.5" />
@@ -306,7 +306,7 @@ export default function HeroSlidesManager({
                                                 e.target.value
                                             )
                                         }
-                                        className="h-8 text-xs bg-white/[0.02] border-white/[0.08]"
+                                        className="h-8 text-xs bg-muted border-border"
                                     />
                                     <Input
                                         placeholder="Subtitle (optional)"
@@ -318,7 +318,7 @@ export default function HeroSlidesManager({
                                                 e.target.value
                                             )
                                         }
-                                        className="h-8 text-xs bg-white/[0.02] border-white/[0.08]"
+                                        className="h-8 text-xs bg-muted border-border"
                                     />
                                     <Input
                                         placeholder="CTA Text (optional)"
@@ -330,7 +330,7 @@ export default function HeroSlidesManager({
                                                 e.target.value
                                             )
                                         }
-                                        className="h-8 text-xs bg-white/[0.02] border-white/[0.08]"
+                                        className="h-8 text-xs bg-muted border-border"
                                     />
                                     <Input
                                         placeholder="CTA Link (optional)"
@@ -342,7 +342,7 @@ export default function HeroSlidesManager({
                                                 e.target.value
                                             )
                                         }
-                                        className="h-8 text-xs bg-white/[0.02] border-white/[0.08]"
+                                        className="h-8 text-xs bg-muted border-border"
                                     />
                                 </div>
 
@@ -372,7 +372,7 @@ export default function HeroSlidesManager({
                 className={`relative rounded-xl border-2 border-dashed transition-all duration-200 cursor-pointer ${
                     dragOver
                         ? "border-accent bg-accent/10"
-                        : "border-white/[0.08] hover:border-white/[0.2] hover:bg-white/[0.02]"
+                        : "border-border hover:border-border hover:bg-muted"
                 }`}
                 onClick={() => fileInputRef.current?.click()}
                 onDragOver={(e) => {
@@ -386,7 +386,7 @@ export default function HeroSlidesManager({
                     {uploading ? (
                         <>
                             <Loader2 className="w-8 h-8 text-accent animate-spin" />
-                            <p className="text-sm text-white/60">
+                            <p className="text-sm text-muted-foreground">
                                 Uploading to Cloudinary...
                             </p>
                         </>
@@ -396,13 +396,13 @@ export default function HeroSlidesManager({
                                 <ImagePlus className="w-5 h-5 text-accent" />
                             </div>
                             <div className="text-center">
-                                <p className="text-sm font-medium text-white/70">
+                                <p className="text-sm font-medium text-foreground">
                                     Drag & drop an image here, or{" "}
                                     <span className="text-accent">
                                         click to browse
                                     </span>
                                 </p>
-                                <p className="text-xs text-white/40 mt-1">
+                                <p className="text-xs text-muted-foreground mt-1">
                                     JPG, PNG, WebP • Auto-optimized via
                                     Cloudinary CDN
                                 </p>
@@ -421,7 +421,7 @@ export default function HeroSlidesManager({
             </div>
 
             {slides.length === 0 && (
-                <p className="text-xs text-white/30 text-center italic">
+                <p className="text-xs text-muted-foreground text-center italic">
                     No hero slides yet. Upload your first image above.
                 </p>
             )}

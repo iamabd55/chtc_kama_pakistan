@@ -6,7 +6,7 @@ const services = [
   {
     icon: Truck,
     title: "Complete Range",
-    desc: "From light pickups to heavy-duty trucks, vans, and buses — we have the right vehicle for every business need.",
+    desc: "From light pickups to heavy-duty trucks, vans, and buses - we have the right vehicle for every business need.",
     stat: "30+",
     statLabel: "Vehicle Models",
   },
@@ -20,7 +20,7 @@ const services = [
   {
     icon: MapPin,
     title: "Dealer Network",
-    desc: "Authorized dealers across 5 major cities in Pakistan — Lahore, Karachi, Faisalabad, Multan & Rawalpindi.",
+    desc: "Authorized dealers across 5 major cities in Pakistan - Lahore, Karachi, Faisalabad, Multan & Rawalpindi.",
     stat: "5",
     statLabel: "Major Cities",
   },

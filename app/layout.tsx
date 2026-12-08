@@ -43,10 +43,10 @@ export const metadata: Metadata = {
         icon: "/favicon.ico",
     },
     title: {
-        default: "Al Nasir Motors Pakistan — Commercial Vehicles",
+        default: "Al Nasir Motors Pakistan - Commercial Vehicles",
         template: "%s | Al Nasir Motors Pakistan",
     },
-    description: "Al Nasir Motors Pakistan — your trusted partner for commercial vehicles. Light trucks, heavy trucks, vans, buses and special vehicles.",
+    description: "Al Nasir Motors Pakistan - your trusted partner for commercial vehicles. Light trucks, heavy trucks, vans, buses and special vehicles.",
     applicationName: "Al Nasir Motors Pakistan",
     category: "Automotive",
     keywords: [
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
         locale: "en_PK",
         url: "/",
         siteName: "Al Nasir Motors Pakistan",
-        title: "Al Nasir Motors Pakistan — Commercial Vehicles",
+        title: "Al Nasir Motors Pakistan - Commercial Vehicles",
         description: "Explore Al Nasir Motors Pakistan lineup including mini trucks, light trucks, EV trucks, buses, and special-purpose vehicles.",
         images: [
             {
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Al Nasir Motors Pakistan — Commercial Vehicles",
+        title: "Al Nasir Motors Pakistan - Commercial Vehicles",
         description: "Explore Al Nasir Motors Pakistan lineup including mini trucks, light trucks, EV trucks, buses, and special-purpose vehicles.",
         images: [DEFAULT_OG_IMAGE],
     },
@@ -151,14 +151,14 @@ export default async function RootLayout({
         ],
     };
 
-    // WebSite schema — enables the Google Sitelinks Search Box
+    // WebSite schema - enables the Google Sitelinks Search Box
     const webSiteSchema = {
         "@context": "https://schema.org",
         "@type": "WebSite",
         "@id": `${SITE_URL}/#website`,
         url: SITE_URL,
         name: "Al Nasir Motors Pakistan",
-        description: "Your trusted partner for commercial vehicles in Pakistan — mini trucks, light trucks, EV trucks, buses and special-purpose vehicles.",
+        description: "Your trusted partner for commercial vehicles in Pakistan - mini trucks, light trucks, EV trucks, buses and special-purpose vehicles.",
         publisher: { "@id": `${SITE_URL}/#organization` },
         potentialAction: {
             "@type": "SearchAction",
@@ -170,12 +170,12 @@ export default async function RootLayout({
         },
     };
 
-    // SiteNavigationElement schema — signals Google which pages should
+    // SiteNavigationElement schema - signals Google which pages should
     // appear as sitelinks under the main search result
     const navSchema = {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        name: "Al Nasir Motors Pakistan — Main Navigation",
+        name: "Al Nasir Motors Pakistan - Main Navigation",
         itemListElement: [
             {
                 "@type": "SiteNavigationElement",
@@ -222,7 +222,7 @@ export default async function RootLayout({
         ],
     };
 
-    // LocalBusiness schema — improves the Google Knowledge Panel
+    // LocalBusiness schema - improves the Google Knowledge Panel
     const localBusinessSchema = {
         "@context": "https://schema.org",
         "@type": "AutoDealer",
@@ -230,7 +230,7 @@ export default async function RootLayout({
         name: "Al Nasir Motors Pakistan",
         url: SITE_URL,
         telephone: initialSettings.officePhone || "+92 300 8665 060",
-        email: initialSettings.supportEmail || "info@alnasirmotors.com.pk",
+        email: initialSettings.supportEmail || "izhar@alnasirmotors.com",
         image: absoluteUrl("/images/logo.webp"),
         logo: absoluteUrl("/images/logo.webp"),
         address: {
@@ -283,7 +283,7 @@ export default async function RootLayout({
 
             </head>
             <body>
-                {/* Structured Data — all four schemas for maximum Google rich result coverage */}
+                {/* Structured Data - all four schemas for maximum Google rich result coverage */}
                 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
                 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteSchema) }} />
                 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(navSchema) }} />

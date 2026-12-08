@@ -26,6 +26,8 @@ export function AdminThemeProvider({ children }: { children: React.ReactNode }) 
         const stored = localStorage.getItem(STORAGE_KEY) as AdminTheme | null;
         if (stored === "light" || stored === "dark") {
             setTheme(stored);
+        } else {
+            setTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
         }
         setMounted(true);
     }, []);

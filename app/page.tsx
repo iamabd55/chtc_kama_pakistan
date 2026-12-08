@@ -71,7 +71,7 @@ export default async function HomePage() {
         .filter((f) => !f.name.startsWith("."))  // exclude hidden/placeholder files
         .map((f) => ({
             src: getStorageUrl(`hero/${f.name}`),
-            alt: `Al Nasir Motors — ${f.name.replace(/\.[^.]+$/, "").replace(/-/g, " ")}`,
+            alt: `Al Nasir Motors - ${f.name.replace(/\.[^.]+$/, "").replace(/-/g, " ")}`,
         }));
 
     const heroSlides = heroSlidesFromSettings.length > 0 ? heroSlidesFromSettings : heroSlidesFromStorage;

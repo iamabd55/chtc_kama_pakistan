@@ -28,7 +28,7 @@ const STATIC_ROUTES = [
     "/terms",
 ];
 
-// Pages that should appear as Google sitelinks — given high priority
+// Pages that should appear as Google sitelinks - given high priority
 const SITELINK_ROUTES = new Set([
     "/products",
     "/find-dealer",

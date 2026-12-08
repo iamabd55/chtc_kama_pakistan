@@ -53,7 +53,7 @@ interface NavItem {
   brandGroups?: BrandGroup[];
 }
 
-// ── Static skeleton: brand groups + category structure (NO series — those come from DB) ──
+// ── Static skeleton: brand groups + category structure (NO series - those come from DB) ──
 const BRAND_SKELETON: BrandGroup[] = [
   {
     brand: "CHTC Kama",
@@ -128,7 +128,7 @@ const Header = ({ settings, navProducts }: HeaderProps) => {
   const pathname = usePathname();
   const phone = settings?.officePhone ?? "+92 300 8665 060";
   const phoneHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
-  const email = settings?.supportEmail ?? "info@alnasirmotors.com.pk";
+  const email = settings?.supportEmail ?? "izhar@alnasirmotors.com";
 
   // ── Build brand-groups dynamically from active products ──────────────────
   const navItems = useMemo<NavItem[]>(() => {
@@ -185,7 +185,7 @@ const Header = ({ settings, navProducts }: HeaderProps) => {
     <header className="sticky top-0 z-50 w-full bg-background/95 backdrop-blur-md shadow-sm">
       <AnnouncementBanner settings={settings} />
 
-      {/* Top bar — hides on scroll down and returns on scroll up */}
+      {/* Top bar - hides on scroll down and returns on scroll up */}
       <div
         className={`bg-primary overflow-hidden transition-[max-height,opacity] duration-200 ease-out ${showTopBar ? "max-h-8 opacity-100" : "max-h-0 opacity-0"}`}
       >
@@ -208,7 +208,7 @@ const Header = ({ settings, navProducts }: HeaderProps) => {
         </div>
       </div>
 
-      {/* Main nav — original solid white */}
+      {/* Main nav - original solid white */}
       <div className="container h-[5rem] md:h-[6rem] flex items-center justify-between lg:justify-center lg:gap-8">
         <Link href="/" className="flex-shrink-0 py-1 md:py-2 rounded-md transition-transform duration-200 hover:scale-[1.01]">
           <Image
@@ -226,12 +226,24 @@ const Header = ({ settings, navProducts }: HeaderProps) => {
 
         {/* Desktop nav */}
         <nav className="hidden lg:flex items-center gap-1">
-          {navItems.map((item) => (
+          {navItems.map((item) => {
+            const hasSubmenu = Boolean(item.children || item.brandGroups);
+            const isOpen = openDropdown === item.label;
+            return (
             <div
               key={item.label}
-              className="relative group"
+              className="relative group flex items-center"
               onMouseEnter={() => setOpenDropdown(item.label)}
               onMouseLeave={() => setOpenDropdown(null)}
+              onFocus={() => { if (hasSubmenu) setOpenDropdown(item.label); }}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setOpenDropdown(null);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setOpenDropdown(null);
+              }}
             >
               <Link href={item.href}
                 className={`flex items-center gap-1 px-3 py-2 text-lg font-medium font-display transition-colors rounded-sm
@@ -241,17 +253,27 @@ const Header = ({ settings, navProducts }: HeaderProps) => {
                   }`}
                 prefetch={false}>
                 {item.label}
-                {(item.children || item.brandGroups) && (
+              </Link>
+              {hasSubmenu && (
+                <button
+                  type="button"
+                  aria-label={`Toggle ${item.label} submenu`}
+                  aria-expanded={isOpen}
+                  aria-haspopup="true"
+                  onClick={() => setOpenDropdown(isOpen ? null : item.label)}
+                  className="-ml-2 mr-1 p-1.5 rounded-sm text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
                   <motion.span
-                    animate={{ rotate: openDropdown === item.label ? 180 : 0 }}
+                    className="block"
+                    animate={{ rotate: isOpen ? 180 : 0 }}
                     transition={{ duration: 0.2 }}
                   >
                     <ChevronDown className="w-3.5 h-3.5" />
                   </motion.span>
-                )}
-              </Link>
+                </button>
+              )}
 
-              {/* Animated dropdown — megamenu for Products, regular for others */}
+              {/* Animated dropdown - megamenu for Products, regular for others */}
               <AnimatePresence>
                 {(item.children || item.brandGroups) && openDropdown === item.label && (
                   item.megamenu && item.brandGroups ? (
@@ -407,14 +429,17 @@ const Header = ({ settings, navProducts }: HeaderProps) => {
                 )}
               </AnimatePresence>
             </div>
-          ))}
+            );
+          })}
         </nav>
 
-        {/* Mobile toggle — animated icon swap */}
+        {/* Mobile toggle - animated icon swap */}
         <button
           className="lg:hidden p-2 text-foreground"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-navigation"
         >
           <AnimatePresence mode="wait">
             {mobileOpen ? (
@@ -442,10 +467,11 @@ const Header = ({ settings, navProducts }: HeaderProps) => {
         </button>
       </div>
 
-      {/* Mobile nav — animated slide */}
+      {/* Mobile nav - animated slide */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
+            id="mobile-navigation"
             className="lg:hidden bg-background border-t max-h-[80vh] overflow-y-auto"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}

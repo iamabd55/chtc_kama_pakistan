@@ -14,13 +14,6 @@ type ServerUser = NonNullable<
     Awaited<ReturnType<ServerClient["auth"]["getUser"]>>["data"]["user"]
 >;
 
-type AdminAccessResult =
-    | { error: NextResponse }
-    | {
-          user: ServerUser;
-          profile: AdminAccess;
-      };
-
 export type AuthorizedAdminClient =
     | { error: NextResponse }
     | {
@@ -29,7 +22,11 @@ export type AuthorizedAdminClient =
           user: ServerUser;
       };
 
-async function getAdminAccess(): Promise<AdminAccessResult> {
+/** Session user + service-role Supabase client after strict active-profile & role checks. */
+export async function getAuthorizedAdminClient(options?: {
+    requireSuperAdmin?: boolean;
+    allowedRoles?: AdminRole[];
+}): Promise<AuthorizedAdminClient> {
     const server = await createServerClient();
     const {
         data: { user },
@@ -37,51 +34,6 @@ async function getAdminAccess(): Promise<AdminAccessResult> {
 
     if (!user) {
         return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-    }
-
-    const { data: profile, error: profileError } = await server
-        .from("admin_profiles")
-        .select("role, is_active")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-    if (profileError) {
-        return {
-            user,
-            profile: null as AdminAccess,
-        };
-    }
-
-    return {
-        user,
-        profile: profile
-            ? {
-                  role: profile.role as AdminRole,
-                  is_active: profile.is_active,
-              }
-            : (null as AdminAccess),
-    };
-}
-
-/** Session user + service-role Supabase client after admin checks (aligned with /api/admin/users). */
-export async function getAuthorizedAdminClient(options?: {
-    requireSuperAdmin?: boolean;
-}): Promise<AuthorizedAdminClient> {
-    const access = await getAdminAccess();
-    if ("error" in access) return access;
-
-    if (options?.requireSuperAdmin) {
-        if (
-            !access.profile ||
-            access.profile.is_active !== true ||
-            access.profile.role !== "super_admin"
-        ) {
-            return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-        }
-    }
-
-    if (!options?.requireSuperAdmin && access.profile && access.profile.is_active !== true) {
-        return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
     }
 
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -98,9 +50,42 @@ export async function getAuthorizedAdminClient(options?: {
         auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    const { data: profile, error: profileError } = await adminClient
+        .from("admin_profiles")
+        .select("role, is_active")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (profileError) {
+        console.error("[admin-auth] admin_profiles lookup failed:", profileError.message);
+        return {
+            error: NextResponse.json(
+                { error: `Unable to verify admin profile: ${profileError.message}` },
+                { status: 500 }
+            ),
+        };
+    }
+
+    if (!profile || profile.is_active !== true) {
+        return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    }
+
+    const role = profile.role as AdminRole;
+
+    if (options?.requireSuperAdmin && role !== "super_admin") {
+        return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    }
+
+    if (options?.allowedRoles && !options.allowedRoles.includes(role)) {
+        return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    }
+
     return {
         adminClient,
-        profile: access.profile,
-        user: access.user,
+        profile: {
+            role,
+            is_active: profile.is_active,
+        },
+        user,
     };
 }

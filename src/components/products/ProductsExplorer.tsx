@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Search, ChevronRight, ChevronDown, SlidersHorizontal, X, GitCompareArrows, Trash2 } from "lucide-react";
@@ -15,8 +16,8 @@ type SortOption = "featured" | "name-asc" | "name-desc" | "newest";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
     { value: "featured", label: "Featured First" },
-    { value: "name-asc", label: "Name A — Z" },
-    { value: "name-desc", label: "Name Z — A" },
+    { value: "name-asc", label: "Name A - Z" },
+    { value: "name-desc", label: "Name Z - A" },
     { value: "newest", label: "Newest Added" },
 ];
 
@@ -33,10 +34,17 @@ interface ProductsExplorerProps {
 }
 
 export default function ProductsExplorer({ categories, products }: ProductsExplorerProps) {
+    const searchParams = useSearchParams();
+    const initialQuery = searchParams.get("q") ?? "";
     const [activeCategory, setActiveCategory] = useState<string>("all");
     const [activeBrand, setActiveBrand] = useState<string>("all");
-    const [search, setSearch] = useState("");
+    const [search, setSearch] = useState(initialQuery);
     const [sort, setSort] = useState<SortOption>("featured");
+
+    useEffect(() => {
+        const q = searchParams.get("q") ?? "";
+        setSearch(q);
+    }, [searchParams]);
     const [page, setPage] = useState(1);
     const [showFilters, setShowFilters] = useState(false);
     const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -160,7 +168,7 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
                 {/* ── Toolbar ── */}
                 <div className="flex flex-col gap-3 mb-10">
 
-                    {/* Row 1: Search — full width always */}
+                    {/* Row 1: Search - full width always */}
                     <div className="relative">
                         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                         <input
@@ -177,9 +185,9 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
                         )}
                     </div>
 
-                    {/* Row 2: Sort + action buttons — all in one row on every screen size */}
+                    {/* Row 2: Sort + action buttons - all in one row on every screen size */}
                     <div className="flex items-center gap-2">
-                        {/* Sort — grows to fill available space */}
+                        {/* Sort - grows to fill available space */}
                         <div className="relative flex-1">
                             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                             <select
@@ -193,7 +201,7 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
                             </select>
                         </div>
 
-                        {/* Compare button — visible on ALL screen sizes */}
+                        {/* Compare button - visible on ALL screen sizes */}
                         <button
                             type="button"
                             onClick={() => {
@@ -236,7 +244,7 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
                         </button>
                     </div>
 
-                    {/* Row 3: Filters panel — Category + Brand pills */}
+                    {/* Row 3: Filters panel - Category + Brand pills */}
                     <div className={`flex-col gap-3 ${showFilters ? "flex" : "hidden sm:flex"}`}>
 
                         {/* Category pills */}
@@ -456,7 +464,7 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
                         {/* Results summary */}
                         {!hasActiveFilters && (
                             <p className="text-center text-xs text-muted-foreground mt-4">
-                                Showing {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(safeCurrentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} vehicles
+                                Showing {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}-{Math.min(safeCurrentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} vehicles
                             </p>
                         )}
                     </>

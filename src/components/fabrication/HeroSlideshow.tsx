@@ -34,7 +34,7 @@ export default function HeroSlideshow() {
                     loading={i === 0 ? "eager" : "lazy"}
                 />
             ))}
-            {/* Subtle dark overlay for contrast — no blur */}
+            {/* Subtle dark overlay for contrast - no blur */}
             <div className="absolute inset-0 bg-kama-navy/30" />
         </div>
     );

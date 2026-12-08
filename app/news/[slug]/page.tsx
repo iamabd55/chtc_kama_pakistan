@@ -66,7 +66,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         .trim()
         .slice(0, 160);
 
-    const title = `${data.title} — News`;
+    const title = `${data.title} - News`;
     const description = summary || "Latest update from Al Nasir Motors Pakistan.";
 
     return buildPageMetadata({

@@ -49,14 +49,14 @@ export default function FabricationPage() {
         <div className="bg-white">
 
             {/* ══════════════════════════════════════════
-                HERO — split layout (image left, text right)
+                HERO - split layout (image left, text right)
                 - Completely different from dark home hero
             ══════════════════════════════════════════ */}
             <section className="relative overflow-hidden bg-white border-b border-gray-100">
                 <div className="container max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 lg:grid-cols-2 min-h-[85vh] lg:min-h-[75vh]">
 
-                        {/* Left — image panel */}
+                        {/* Left - image panel */}
                         <div className="relative order-2 lg:order-1 h-56 sm:h-72 lg:h-auto lg:-ml-8">
                             <HeroSlideshow />
                             {/* Diagonal clip on right edge (desktop only) */}
@@ -66,7 +66,7 @@ export default function FabricationPage() {
                             <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-r from-kama-gold/0 via-kama-gold to-kama-gold/0 lg:hidden" />
                         </div>
 
-                        {/* Right — content */}
+                        {/* Right - content */}
                         <div className="order-1 lg:order-2 flex flex-col justify-center py-12 sm:py-16 lg:py-20 lg:pl-16">
                             {/* Eyebrow */}
                             <div className="flex items-center gap-3 mb-5">
@@ -87,7 +87,7 @@ export default function FabricationPage() {
                             </h1>
 
                             <p className="text-gray-500 text-base sm:text-lg leading-relaxed mb-8 max-w-md">
-                                Pakistan&apos;s <strong className="text-kama-navy">#1 vehicle fabrication facility</strong> — turning specialized vehicle visions into reality since 1987.
+                                Pakistan&apos;s <strong className="text-kama-navy">#1 vehicle fabrication facility</strong> - turning specialized vehicle visions into reality since 1987.
                             </p>
 
                             {/* Stat row */}
@@ -128,7 +128,7 @@ export default function FabricationPage() {
             </section>
 
             {/* ══════════════════════════════════════════
-                SERVICES — pill chips + service image cards
+                SERVICES - pill chips + service image cards
             ══════════════════════════════════════════ */}
             <section className="py-16 sm:py-20 bg-white">
                 <div className="container max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -140,7 +140,7 @@ export default function FabricationPage() {
                             <h2 className="text-3xl sm:text-4xl font-display font-black text-kama-navy">What We Build</h2>
                         </div>
                         <p className="text-gray-400 text-sm max-w-xs leading-relaxed sm:text-right">
-                            14+ specialized vehicle types — all purpose-built, all world-class.
+                            14+ specialized vehicle types - all purpose-built, all world-class.
                         </p>
                     </div>
 
@@ -210,7 +210,7 @@ export default function FabricationPage() {
             </section>
 
             {/* ══════════════════════════════════════════
-                CREDENTIAL STRIP — gold background banner
+                CREDENTIAL STRIP - gold background banner
             ══════════════════════════════════════════ */}
             <section className="bg-kama-navy py-10 sm:py-12 overflow-hidden">
                 <div className="container max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -231,7 +231,7 @@ export default function FabricationPage() {
             </section>
 
             {/* ══════════════════════════════════════════
-                CLIENTS — infinite marquee
+                CLIENTS - infinite marquee
             ══════════════════════════════════════════ */}
             <section className="py-12 sm:py-16 bg-white border-b border-gray-100 overflow-hidden">
                 <style>{`
@@ -286,7 +286,7 @@ export default function FabricationPage() {
             </section>
 
             {/* ══════════════════════════════════════════
-                CORE TEAM — portrait magazine style
+                CORE TEAM - portrait magazine style
             ══════════════════════════════════════════ */}
             <section id="team" className="py-16 sm:py-24 bg-gray-50">
                 <div className="container max-w-5xl px-4 sm:px-6 lg:px-8">
@@ -298,14 +298,14 @@ export default function FabricationPage() {
                         </h2>
                     </div>
 
-                    {/* Unified 4-person grid — 2 col mobile, 4 col desktop */}
+                    {/* Unified 4-person grid - 2 col mobile, 4 col desktop */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                         {[...teamFounders, ...teamLeaders].map((m) => (
                             <div
                                 key={m.name}
                                 className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col group"
                             >
-                                {/* Portrait — object-contain so full face always visible */}
+                                {/* Portrait - object-contain so full face always visible */}
                                 <div className="relative w-full bg-gradient-to-b from-gray-100 to-gray-50 overflow-hidden"
                                     style={{ paddingBottom: "100%" }}>
                                     <Image
@@ -338,7 +338,7 @@ export default function FabricationPage() {
 
 
             {/* ══════════════════════════════════════════
-                REDIRECT CTA — the page's whole purpose
+                REDIRECT CTA - the page's whole purpose
             ══════════════════════════════════════════ */}
             <section className="py-16 sm:py-24 bg-white border-t border-gray-100">
                 <div className="container max-w-4xl px-4 sm:px-6 lg:px-8">

@@ -78,7 +78,7 @@ export async function POST(request: Request) {
             : await createClient();
 
         if (!serviceRoleKey) {
-            console.warn("[news-inquiry] SUPABASE_SERVICE_ROLE_KEY missing – using anon client fallback");
+            console.warn("[news-inquiry] SUPABASE_SERVICE_ROLE_KEY missing - using anon client fallback");
         }
 
         const insertPayload = {

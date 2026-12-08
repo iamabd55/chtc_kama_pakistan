@@ -49,7 +49,7 @@ const FabricationSection = () => {
                 </motion.div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-                    {/* Left — Image + badge */}
+                    {/* Left - Image + badge */}
                     <motion.div
                         className="relative"
                         initial={{ opacity: 0, x: -60 }}
@@ -83,7 +83,7 @@ const FabricationSection = () => {
                         </motion.div>
                     </motion.div>
 
-                    {/* Right — Content */}
+                    {/* Right - Content */}
                     <motion.div
                         initial={{ opacity: 0, x: 60 }}
                         whileInView={{ opacity: 1, x: 0 }}
