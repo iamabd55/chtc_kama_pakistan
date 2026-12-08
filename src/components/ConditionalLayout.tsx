@@ -21,7 +21,7 @@ const WhatsAppButton = dynamic(() => import("@/components/WhatsAppButton"), {
 
 /**
  * Conditionally renders the public Header/Footer/WhatsApp for main site routes.
- * Admin routes get none of those — they use their own AdminSidebar layout.
+ * Admin routes get none of those - they use their own AdminSidebar layout.
  */
 export default function ConditionalLayout({
     children,
@@ -42,7 +42,7 @@ export default function ConditionalLayout({
         if (!isAdmin) {
             document.documentElement.removeAttribute("data-admin-theme");
         } else {
-            const stored = localStorage.getItem("admin-theme") || "light";
+            const stored = localStorage.getItem("admin-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
             if (stored === "light" || stored === "dark") {
                 document.documentElement.setAttribute("data-admin-theme", stored);
             }

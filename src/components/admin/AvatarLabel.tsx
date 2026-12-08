@@ -15,22 +15,26 @@ const AvatarLabel = ({ name, subtitle, size = "md", className }: AvatarLabelProp
         .toUpperCase()
         .slice(0, 2);
 
+    const tones = ["bg-indigo-100 text-indigo-800", "bg-green-100 text-green-800", "bg-amber-100 text-amber-800"];
+    const tint = Array.from(name).reduce((sum, char) => sum + char.charCodeAt(0), 0) % tones.length;
+
     return (
         <div className={cn("flex items-center gap-3 min-w-0", className)}>
             <div
                 className={cn(
-                    "shrink-0 rounded-full bg-[#e07a2f]/15 border border-[#e07a2f]/30 flex items-center justify-center text-[#e07a2f] font-semibold",
-                    size === "sm" ? "h-7 w-7 text-[10px]" : "h-8 w-8 text-xs"
+                    "shrink-0 rounded-full flex items-center justify-center font-medium",
+                    tones[tint],
+                    size === "sm" ? "h-7 w-7 text-[10px]" : "h-10 w-10 text-xs"
                 )}
             >
                 {initials}
             </div>
             <div className="min-w-0">
-                <p className={cn("font-medium truncate text-white/85", size === "sm" ? "text-xs" : "text-sm")}>
+                <p className={cn("font-medium truncate text-foreground", size === "sm" ? "text-xs" : "text-sm")}>
                     {name}
                 </p>
                 {subtitle && (
-                    <p className="text-[11px] text-white/40 truncate">{subtitle}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{subtitle}</p>
                 )}
             </div>
         </div>

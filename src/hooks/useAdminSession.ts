@@ -29,17 +29,17 @@ export function useAdminSession() {
 
         const checkSession = () => {
             const startStr = localStorage.getItem(SESSION_KEY);
-            if (!startStr) return; // no timestamp means not tracked yet — leave Supabase to handle it
+            if (!startStr) return; // no timestamp means not tracked yet - leave Supabase to handle it
 
             const elapsed = Date.now() - parseInt(startStr, 10);
 
-            // Hard expiry — sign out
+            // Hard expiry - sign out
             if (elapsed >= SESSION_DURATION_MS) {
                 expireSession();
                 return;
             }
 
-            // 5-minute warning — show once
+            // 5-minute warning - show once
             if (!warnedRef.current && elapsed >= SESSION_DURATION_MS - WARN_BEFORE_MS) {
                 warnedRef.current = true;
                 const remaining = Math.ceil((SESSION_DURATION_MS - elapsed) / 60000);

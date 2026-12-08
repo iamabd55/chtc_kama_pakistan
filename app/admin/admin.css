@@ -1,0 +1,93 @@
+@import url("https://api.fontshare.com/v2/css?f[]=general-sans@700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap");
+
+html[data-admin-theme] {
+  --background: 20 27% 98%; --foreground: 240 4% 8%;
+  --card: 0 0% 100%; --card-foreground: var(--foreground);
+  --popover: var(--card); --popover-foreground: var(--foreground);
+  --muted: 240 5% 96%; --muted-foreground: 240 3% 40%;
+  --secondary: var(--muted); --secondary-foreground: var(--foreground);
+  --primary: 239 84% 60%; --primary-hover: 245 58% 51%; --primary-foreground: 0 0% 100%;
+  --primary-ring: rgba(99, 102, 241, 0.12);
+  --accent: 233 100% 97%; --accent-foreground: 243 75% 47%;
+  --border: 240 10% 91%; --input: var(--border); --ring: var(--primary);
+  --font-display: 'General Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  zoom: 1; color-scheme: light;
+}
+html[data-admin-theme="dark"] {
+  --background: 240 15% 5%; --foreground: 240 5% 96%; --card: 240 12% 8%;
+  --muted: 240 11% 10%; --muted-foreground: 240 5% 69%; --border: 240 10% 17%;
+  --primary: 235 89% 74%; --primary-hover: 239 84% 67%; --primary-foreground: 240 15% 7%;
+  --primary-ring: rgba(129, 140, 248, 0.18);
+  --accent: 240 25% 19%; --accent-foreground: 235 90% 83%; color-scheme: dark;
+}
+html[data-admin-theme] body {background:hsl(var(--background));color:hsl(var(--foreground));font-family:var(--font-dm-sans),system-ui,sans-serif}
+html[data-admin-theme] :is(h1,h2,h3,.font-display) {font-family:var(--font-display);letter-spacing:-.035em}
+html[data-admin-theme] :focus-visible {outline:none;box-shadow:0 0 0 3px var(--primary-ring)}
+html[data-admin-theme] :is(input:not([type=checkbox]),textarea,select) {border-radius:6px}
+html[data-admin-theme] :is(input:not([type=checkbox]),textarea,select):focus {border-color:hsl(var(--primary));box-shadow:0 0 0 3px var(--primary-ring);outline:none}
+html[data-admin-theme] [role=dialog] {background:hsl(var(--card));color:hsl(var(--foreground));border-radius:12px}
+.admin-sidebar a {min-height:44px}
+.admin-sidebar a[aria-current=page] {background:hsl(var(--accent));color:hsl(var(--accent-foreground))}
+.admin-bottom-nav {position:fixed;inset:auto 0 0;z-index:35;display:flex;justify-content:space-around;background:hsl(var(--card));border-top:1px solid hsl(var(--border));padding-bottom:env(safe-area-inset-bottom)}
+.admin-bottom-nav :is(a,button) {height:64px;display:grid;justify-items:center;align-content:center;gap:4px;color:hsl(var(--muted-foreground));font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.admin-bottom-nav .active {color:hsl(var(--primary))}
+@media(min-width:768px){.admin-bottom-nav{display:none}}
+@media(min-width:768px) and (max-width:1023px){
+.admin-sidebar {width:72px}
+.admin-sidebar nav p,.admin-sidebar nav a .truncate,.admin-sidebar>div:last-child button span,.admin-sidebar>div:last-child label span{display:none}
+.admin-sidebar nav a,.admin-sidebar>div:last-child button,.admin-sidebar>div:last-child label{justify-content:center}
+.admin-sidebar>div:first-child{padding:16px 8px}
+.admin-sidebar>div:first-child .w-36{width:56px}
+.admin-sidebar>div:last-child button{font-size:0;gap:0}
+}
+@media(max-width:767px){
+.admin-records,.admin-records tbody,.admin-records tr{display:block}
+.admin-records thead{display:none}
+.admin-records tbody tr{height:auto;padding:12px}
+.admin-records td:not([hidden]){white-space:normal}
+.admin-records td:not(.hidden){display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-records td[data-label]::before{content:attr(data-label);color:hsl(var(--muted-foreground));font-size:12px}
+}
+.admin-stat {min-height:148px;padding:24px;background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;display:block;transition:all 200ms cubic-bezier(0.2, 0, 0, 1)}
+.admin-stat:hover {border-color:hsl(var(--primary));box-shadow:0 8px 30px rgba(0,0,0,0.08);transform:translateY(-2px)}
+html[data-admin-theme="dark"] .admin-stat:hover {border-color:#33333D;box-shadow:none}
+.admin-overline {font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.admin-insight {display:flex;flex-direction:column;align-items:flex-start;gap:16px;background:#4338ca;color:white;border-radius:12px;padding:32px}
+.admin-insight a {margin-top:auto;background:white;color:#4338ca;padding:10px 16px;border-radius:6px;font-weight:500;font-size:14px;transition:transform 150ms cubic-bezier(0.2,0,0,1),opacity 150ms}
+.admin-insight a:hover {opacity:.95;transform:translateY(-1px)}
+@media(max-width:767px){.admin-stat{padding:20px}}
+@media(prefers-reduced-motion:reduce){.admin-dark *, .admin-dark *::before{animation-duration:.01ms!important;transition-duration:.01ms!important}.admin-stat:hover,.admin-quick-tile:hover,.admin-primary:hover{transform:none}}
+.admin-action {display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;border-radius:6px;border:1px solid hsl(var(--border));background:transparent;padding:0 16px;font-size:14px;font-weight:500;transition:all 150ms cubic-bezier(0.2, 0, 0, 1)}
+.admin-action:hover:not(:disabled) {background:hsl(var(--muted))}
+.admin-action:disabled {opacity:.5;cursor:not-allowed}
+.admin-primary {background:hsl(var(--primary));color:hsl(var(--primary-foreground));border-color:transparent}
+.admin-primary:hover:not(:disabled) {background:hsl(var(--primary-hover));box-shadow:0 4px 12px rgba(99,102,241,0.35);transform:translateY(-1px)}
+.admin-quick-tile {display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-radius:8px;border:1px solid hsl(var(--border));background:hsl(var(--card));transition:all 200ms cubic-bezier(0.2, 0, 0, 1)}
+.admin-quick-tile:hover {border-color:hsl(var(--primary));background:hsl(var(--accent));transform:translateY(-1px)}
+.admin-skeleton {background:hsl(var(--muted));animation:admin-shimmer 1.5s ease-in-out infinite}
+@keyframes admin-shimmer {0%,100%{opacity:1}50%{opacity:.45}}
+html[data-admin-theme] .admin-dark :is(button,input,select,textarea){font-family:var(--font-dm-sans),system-ui,sans-serif}
+html[data-admin-theme] .admin-dark button:not(.rounded-full,[role=switch]){border-radius:6px}
+html[data-admin-theme] .admin-dark .animate-spin {animation:pulse 1.5s ease-in-out infinite;width:5rem;height:.65rem;border:0;background:hsl(var(--muted));border-radius:6px}
+html[data-admin-theme] .admin-edit-drawer[role=dialog] {left:auto;right:0;top:0;translate:none;width:min(100%,640px);height:100dvh;max-height:100dvh;border-radius:12px 0 0 12px;overflow-y:auto;align-content:start}
+html[data-admin-theme="light"] :is(.text-amber-400,.text-amber-300){color:#92400e}
+html[data-admin-theme="light"] :is(.text-green-400,.text-emerald-400){color:#047857}
+html[data-admin-theme="light"] :is(.text-blue-400,.text-sky-400,.text-indigo-400){color:#3730a3}
+html[data-admin-theme="light"] .text-rose-400{color:#b91c1c}
+@media(max-width:767px){.admin-dark :is(button,a):not(.sr-only){min-height:44px}}
+@media(max-width:767px){
+.admin-products-table thead{display:block}
+.admin-products-table thead tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.admin-products-table th{display:none}
+.admin-products-table th:has(button){display:block;padding:0 4px;font-size:12px}
+.admin-products-table td{overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:no-preference){
+@keyframes admin-enter{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+.admin-stat{animation:admin-enter 200ms ease-out backwards}
+.admin-stat:nth-child(4n+2){animation-delay:40ms}
+.admin-stat:nth-child(4n+3){animation-delay:80ms}
+.admin-stat:nth-child(4n){animation-delay:120ms}
+}
