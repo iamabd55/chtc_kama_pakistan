@@ -15,12 +15,12 @@ export type PublicSiteSettings = {
 
 export const DEFAULT_PUBLIC_SETTINGS: PublicSiteSettings = {
     whatsappNumber: "+923008665060",
-    salesEmail: "sales@alnasirmotors.com.pk",
-    supportEmail: "info@alnasirmotors.com.pk",
+    salesEmail: "izhar@alnasirmotors.com",
+    supportEmail: "izhar@alnasirmotors.com",
     officePhone: "+92 300 8665 060",
     officeAddress: "Al Nasir Motors Pakistan, Lahore, Punjab, Pakistan",
     companyTagline: "Driven by Al Nasir Motors",
-    footerText: "© 2026 Al Nasir Motors Pakistan. All rights reserved.",
+    footerText: "© 2027 Al Nasir Motors Pakistan. All rights reserved.",
     socialLinks: {},
     announcementBannerEnabled: false,
     announcementBannerMessage: "",

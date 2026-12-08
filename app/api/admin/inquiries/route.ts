@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthorizedAdminClient } from "@/lib/supabase/adminAuthorizedClient";
 
 export async function GET(request: Request) {
-    const authorized = await getAuthorizedAdminClient();
+    const authorized = await getAuthorizedAdminClient({ allowedRoles: ["super_admin", "sales", "editor"] });
     if ("error" in authorized) return authorized.error;
 
     const { adminClient } = authorized;
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
 
     let query = adminClient
         .from("inquiries")
-        .select("*, product:products(id, name, slug, brand)")
+        .select("*, product:products(id, name, slug, brand, thumbnail)")
         .order("created_at", { ascending: false });
 
     if (status && status !== "all") {

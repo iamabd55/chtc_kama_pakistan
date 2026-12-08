@@ -16,11 +16,28 @@ export const normalizePhone = (value: string) => {
     return digits;
 };
 
-// Accept Pakistani mobile (03X-XXXXXXX = 11 digits) and
-// landline numbers (0XX-XXXXXXX = 10-11 digits) after normalisation.
-// normalizePhone() already strips all non-digits and converts +92/0092 → 0.
-export const isValidLocalPhone = (value: string) =>
-    /^0\d{9,10}$/.test(value);
+// Accept Pakistani mobile (03XXXXXXXXX = 11 digits) and
+// landline numbers (0[1-9]XXXXXXXX[X] = 10-11 digits) after normalization.
+// Rejects leading "00", repeated-digit junk (e.g. 0000000000, 03333333333),
+// and trivial sequential numbers (e.g. 01234567890).
+export const isValidLocalPhone = (value: string) => {
+    const isMobile = /^03\d{9}$/.test(value);
+    const isLandline = /^0[124-9]\d{8,9}$/.test(value);
+    if (!isMobile && !isLandline) return false;
+
+    // Require at least 3 distinct digits in the number
+    if (new Set(value).size < 3) return false;
+
+    // Reject 7+ identical consecutive digits
+    if (/(\d)\1{6,}/.test(value)) return false;
+
+    // Reject trivial ascending/descending sequences
+    if ("01234567890123456789".includes(value) || "09876543210987654321".includes(value)) {
+        return false;
+    }
+
+    return true;
+};
 
 export const isValidEmail = (value: string) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
