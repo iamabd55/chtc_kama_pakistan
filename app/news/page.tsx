@@ -7,7 +7,7 @@ import { buildPageMetadata } from "@/lib/seo";
 export const revalidate = 60;
 
 export const metadata: Metadata = buildPageMetadata({
-    title: "News & Events — Al Nasir Motors Pakistan",
+    title: "News & Events - Al Nasir Motors Pakistan",
     description: "Latest company news, press releases, product launches, and event coverage from Al Nasir Motors Pakistan.",
     path: "/news",
     type: "article",

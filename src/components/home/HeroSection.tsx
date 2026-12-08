@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Pause, Play } from "lucide-react";
 import Image from "next/image";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { useRef, useState, useEffect, useCallback } from "react";
 
 const ease = [0.25, 0.4, 0, 1] as const;
@@ -20,6 +20,8 @@ interface HeroSectionProps {
 const HeroSection = ({ slides }: HeroSectionProps) => {
   const sectionRef = useRef<HTMLElement>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -35,10 +37,10 @@ const HeroSection = ({ slides }: HeroSectionProps) => {
   }, [slides.length]);
 
   useEffect(() => {
-    if (slides.length === 0) return;
+    if (slides.length <= 1 || isPaused || shouldReduceMotion) return;
     const timer = setInterval(nextSlide, 4500);
     return () => clearInterval(timer);
-  }, [nextSlide, slides.length]);
+  }, [nextSlide, slides.length, isPaused, shouldReduceMotion]);
 
   return (
     <section
@@ -52,13 +54,13 @@ const HeroSection = ({ slides }: HeroSectionProps) => {
           className="absolute inset-0"
           initial={{ opacity: i === 0 ? 1 : 0 }}
           animate={{ opacity: i === currentSlide ? 1 : 0 }}
-          transition={{ duration: 1.5, ease: "easeInOut" }}
-          style={{ y: bgY }}
+          transition={{ duration: shouldReduceMotion ? 0 : 1.5, ease: "easeInOut" }}
+          style={shouldReduceMotion ? undefined : { y: bgY }}
         >
           <motion.div
             className="absolute inset-0"
-            animate={{ scale: i === currentSlide ? 1.06 : 1 }}
-            transition={{ duration: 6, ease: "linear" }}
+            animate={{ scale: !shouldReduceMotion && i === currentSlide ? 1.06 : 1 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 6, ease: "linear" }}
           >
             <Image
               src={slide.src}
@@ -74,7 +76,7 @@ const HeroSection = ({ slides }: HeroSectionProps) => {
       ))}
 
       {/* ── Cinematic overlay ── */}
-      <motion.div className="absolute inset-0" style={{ opacity: overlayOpacity }}>
+      <motion.div className="absolute inset-0" style={shouldReduceMotion ? undefined : { opacity: overlayOpacity }}>
         <div
           className="absolute inset-0"
           style={{
@@ -94,7 +96,7 @@ const HeroSection = ({ slides }: HeroSectionProps) => {
       {/* ── Main Content ── */}
       <motion.div
         className="hero-mobile-content container relative z-10 px-5 sm:px-8"
-        style={{ y: contentY }}
+        style={shouldReduceMotion ? undefined : { y: contentY }}
       >
         <div className="flex flex-col items-center text-center max-w-5xl mx-auto">
 
@@ -233,13 +235,13 @@ const HeroSection = ({ slides }: HeroSectionProps) => {
         </div>
       </motion.div>
 
-      {/* ── Slide indicators — desktop: vertical ── */}
+      {/* ── Slide indicators - desktop: vertical ── */}
       {slides.length > 1 && (
         <motion.div
-          className="absolute right-8 top-1/2 -translate-y-1/2 z-10 hidden sm:flex flex-col gap-1.5"
+          className="absolute right-8 top-1/2 -translate-y-1/2 z-10 hidden sm:flex flex-col items-center gap-2"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 1.8, duration: 0.6 }}
+          transition={{ delay: shouldReduceMotion ? 0 : 1.8, duration: 0.6 }}
         >
           {slides.map((_, i) => (
             <button
@@ -252,16 +254,25 @@ const HeroSection = ({ slides }: HeroSectionProps) => {
               aria-label={`Slide ${i + 1}`}
             />
           ))}
+          <button
+            type="button"
+            onClick={() => setIsPaused((prev) => !prev)}
+            aria-label={isPaused ? "Play hero slideshow" : "Pause hero slideshow"}
+            aria-pressed={isPaused}
+            className="mt-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white/80 hover:bg-black/60 hover:text-white border border-white/15 transition-colors"
+          >
+            {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+          </button>
         </motion.div>
       )}
 
-      {/* ── Slide indicators — mobile: horizontal dots ── */}
+      {/* ── Slide indicators - mobile: horizontal dots ── */}
       {slides.length > 1 && (
         <motion.div
-          className="absolute bottom-20 left-1/2 -translate-x-1/2 z-10 flex sm:hidden gap-1.5"
+          className="absolute bottom-20 left-1/2 -translate-x-1/2 z-10 flex sm:hidden items-center gap-2"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 1.8, duration: 0.6 }}
+          transition={{ delay: shouldReduceMotion ? 0 : 1.8, duration: 0.6 }}
         >
           {slides.map((_, i) => (
             <button
@@ -272,6 +283,15 @@ const HeroSection = ({ slides }: HeroSectionProps) => {
               aria-label={`Slide ${i + 1}`}
             />
           ))}
+          <button
+            type="button"
+            onClick={() => setIsPaused((prev) => !prev)}
+            aria-label={isPaused ? "Play hero slideshow" : "Pause hero slideshow"}
+            aria-pressed={isPaused}
+            className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/40 text-white/80 hover:bg-black/60 hover:text-white border border-white/15 transition-colors"
+          >
+            {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+          </button>
         </motion.div>
       )}
 

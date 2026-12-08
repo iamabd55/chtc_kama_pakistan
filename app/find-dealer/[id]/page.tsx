@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (!data) return { title: "Dealer Not Found" };
 
     return buildPageMetadata({
-        title: `${data.name} — Find Dealer`,
+        title: `${data.name} - Find Dealer`,
         description: `${data.name} in ${data.city}, ${data.province}. Contact details and location map.`,
         path: `/find-dealer/${id}`,
         imageAlt: `${data.name} dealer location`,

@@ -204,7 +204,7 @@ export default async function CareerDetailPage({ params, searchParams }: CareerD
                                     placeholder="https://linkedin.com/in/yourprofile"
                                     className="w-full px-4 py-2.5 border rounded-lg bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition"
                                 />
-                                <p className="text-[11px] text-muted-foreground">Upload a file OR paste a link — at least one is required for your application.</p>
+                                <p className="text-[11px] text-muted-foreground">Upload a file OR paste a link - at least one is required for your application.</p>
                             </div>
 
                             {/* Cover Letter */}

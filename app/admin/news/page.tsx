@@ -12,6 +12,7 @@ import {
     Send, Video, X, FileVideo, Image as ImageLucide, AlertCircle
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { sanitizeDashes } from "@/lib/sanitizeDashes";
 import {
     Dialog,
     DialogContent,
@@ -139,13 +140,26 @@ async function deleteCloudinaryVideo(videoUrl: string) {
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
+const newDraft = (): Partial<NewsPost> => ({
+            category: "news",
+            status: "published",
+            tags: [],
+            author: "Al Nasir Motors Pakistan",
+            related_product_id: null,
+            excerpt: null,
+            meta_title: null,
+            meta_desc: null,
+            video_url: null,
+        });
+
 const AdminNews = () => {
+    const [createOnArrival] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("create") === "1");
     const [posts, setPosts] = useState<NewsPost[]>([]);
     const [productOptions, setProductOptions] = useState<ProductOption[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
-    const [dialogOpen, setDialogOpen] = useState(false);
-    const [editing, setEditing] = useState<Partial<NewsPost> | null>(null);
+    const [dialogOpen, setDialogOpen] = useState(createOnArrival);
+    const [editing, setEditing] = useState<Partial<NewsPost> | null>(() => createOnArrival ? newDraft() : null);
     const [postType, setPostType] = useState<PostType>("image");
     const [saving, setSaving] = useState(false);
 
@@ -184,23 +198,21 @@ const AdminNews = () => {
 
     // ── Open dialog helpers ───────────────────────────────────────────────────
     const openNew = () => {
-        setEditing({
-            category: "news",
-            status: "published",
-            tags: [],
-            author: "Al Nasir Motors Pakistan",
-            related_product_id: null,
-            excerpt: null,
-            meta_title: null,
-            meta_desc: null,
-            video_url: null,
-        });
+        setEditing(newDraft());
         setPostType("image");
         setVideoFileName(null);
         setVideoFileSize(null);
         setVideoProgress(0);
         setDialogOpen(true);
     };
+
+    useEffect(() => {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("create") === "1") {
+            url.searchParams.delete("create");
+            window.history.replaceState(window.history.state, "", url);
+        }
+    }, []);
 
     const openEdit = (p: NewsPost) => {
         setEditing({ ...p });
@@ -299,14 +311,14 @@ const AdminNews = () => {
         const slug = editing.id ? (editing.slug || baseSlug) : `${baseSlug}-${Date.now()}`;
 
         const payload = {
-            title: editing.title,
+            title: sanitizeDashes(editing.title),
             slug,
-            content: editing.content,
+            content: sanitizeDashes(editing.content),
             excerpt: null,
             category: editing.category || "news",
             thumbnail: editing.thumbnail || "",
             video_url: postType === "video" ? (editing.video_url || null) : null,
-            author: editing.author || "Al Nasir Motors Pakistan",
+            author: sanitizeDashes(editing.author || "Al Nasir Motors Pakistan"),
             tags: [],
             related_product_id: editing.related_product_id || null,
             status: "published" as const,
@@ -380,8 +392,8 @@ const AdminNews = () => {
                 <div className="flex items-center gap-3">
                     <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-muted flex-shrink-0">
                         {r.video_url && !r.thumbnail ? (
-                            <div className="w-full h-full flex items-center justify-center bg-[#1a1f2e]">
-                                <FileVideo className="w-5 h-5 text-[#e07a2f]" />
+                            <div className="w-full h-full flex items-center justify-center bg-card">
+                                <FileVideo className="w-5 h-5 text-primary" />
                             </div>
                         ) : (
                             <Image
@@ -399,8 +411,8 @@ const AdminNews = () => {
                     </div>
                     <div>
                         <p className="font-medium line-clamp-1">{r.title}</p>
-                        <p className="text-xs text-white/40 capitalize flex items-center gap-1">
-                            {r.video_url && <Video className="w-3 h-3 text-[#e07a2f]" />}
+                        <p className="text-xs text-muted-foreground capitalize flex items-center gap-1">
+                            {r.video_url && <Video className="w-3 h-3 text-primary" />}
                             {r.category.replace("-", " ")}
                         </p>
                     </div>
@@ -412,7 +424,7 @@ const AdminNews = () => {
         {
             header: "Date",
             accessor: (r: NewsPost) => (
-                <span className="text-sm text-white/40">{new Date(r.created_at).toLocaleDateString()}</span>
+                <span className="text-sm text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</span>
             ),
         },
         {
@@ -437,13 +449,13 @@ const AdminNews = () => {
             title="News & Posts"
             subtitle={`${posts.length} posts`}
             actions={
-                <Button onClick={openNew} className="font-display font-semibold bg-[#e07a2f] hover:bg-[#c96a25]">
+                <Button onClick={openNew} className="font-display font-semibold bg-primary hover:bg-[hsl(var(--primary-hover))]">
                     <Plus className="w-4 h-4 mr-2" /> New Post
                 </Button>
             }
         >
             <div className="mb-6 max-w-sm relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input placeholder="Search posts..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
             </div>
 
@@ -451,10 +463,10 @@ const AdminNews = () => {
 
             {/* ── Create / Edit dialog ── */}
             <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) handleCloseDialog(); }}>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="admin-edit-drawer max-w-2xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="font-display flex items-center gap-2">
-                            <Send className="w-4 h-4 text-[#e07a2f]" />
+                            <Send className="w-4 h-4 text-primary" />
                             {editing?.id ? "Edit Post" : "New Post"}
                         </DialogTitle>
                     </DialogHeader>
@@ -464,7 +476,7 @@ const AdminNews = () => {
 
                             {/* ── Post type selector ── */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
+                                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                     Post Type
                                 </label>
                                 <div className="grid grid-cols-2 gap-3">
@@ -475,19 +487,19 @@ const AdminNews = () => {
                                             onClick={() => setPostType(type)}
                                             className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-all ${
                                                 postType === type
-                                                    ? "border-[#e07a2f] bg-[#e07a2f]/10"
-                                                    : "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
+                                                    ? "border-primary bg-primary/10"
+                                                    : "border-border bg-muted hover:border-border"
                                             }`}
                                         >
                                             {type === "image"
-                                                ? <ImageLucide className={`w-5 h-5 ${postType === type ? "text-[#e07a2f]" : "text-white/40"}`} />
-                                                : <FileVideo className={`w-5 h-5 ${postType === type ? "text-[#e07a2f]" : "text-white/40"}`} />
+                                                ? <ImageLucide className={`w-5 h-5 ${postType === type ? "text-primary" : "text-muted-foreground"}`} />
+                                                : <FileVideo className={`w-5 h-5 ${postType === type ? "text-primary" : "text-muted-foreground"}`} />
                                             }
                                             <div className="text-left">
-                                                <p className={`text-sm font-semibold ${postType === type ? "text-white" : "text-white/60"}`}>
+                                                <p className={`text-sm font-semibold ${postType === type ? "text-foreground" : "text-muted-foreground"}`}>
                                                     {type === "image" ? "Image Post" : "Video Post"}
                                                 </p>
-                                                <p className="text-xs text-white/30">
+                                                <p className="text-xs text-muted-foreground">
                                                     {type === "image" ? "Thumbnail required" : "Video via Cloudinary"}
                                                 </p>
                                             </div>
@@ -498,8 +510,8 @@ const AdminNews = () => {
 
                             {/* ── Title ── */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
-                                    Title <span className="text-[#e07a2f]">*</span>
+                                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Title <span className="text-primary">*</span>
                                 </label>
                                 <Input
                                     placeholder="e.g. KAMA SP6 Launches in Pakistan"
@@ -511,7 +523,7 @@ const AdminNews = () => {
                             {/* ── Category + Related Product ── */}
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold uppercase tracking-wider text-white/50">Category</label>
+                                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Category</label>
                                     <select
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                         value={editing.category || "news"}
@@ -523,8 +535,8 @@ const AdminNews = () => {
                                     </select>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
-                                        Related Product <span className="font-normal normal-case text-white/25">(optional)</span>
+                                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Related Product <span className="font-normal normal-case text-muted-foreground">(optional)</span>
                                     </label>
                                     <select
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -546,7 +558,7 @@ const AdminNews = () => {
 
                             {/* ── Author ── */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-semibold uppercase tracking-wider text-white/50">Author</label>
+                                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Author</label>
                                 <Input
                                     value={editing.author || ""}
                                     onChange={(e) => setEditing({ ...editing, author: e.target.value })}
@@ -556,10 +568,10 @@ const AdminNews = () => {
                             {/* ── VIDEO UPLOAD ZONE (only for video posts) ── */}
                             {postType === "video" && (
                                 <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
-                                        Video File <span className="text-[#e07a2f]">*</span>
-                                        <span className="ml-2 font-normal normal-case text-white/25">
-                                            MP4 / MOV / WebM — max {MAX_VIDEO_SIZE_MB} MB — uploaded to Cloudinary
+                                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Video File <span className="text-primary">*</span>
+                                        <span className="ml-2 font-normal normal-case text-muted-foreground">
+                                            MP4 / MOV / WebM - max {MAX_VIDEO_SIZE_MB} MB - uploaded to Cloudinary
                                         </span>
                                     </label>
                                     <input
@@ -587,39 +599,39 @@ const AdminNews = () => {
                                             }}
                                             className={`rounded-xl border-2 border-dashed p-6 transition-all cursor-pointer ${
                                                 draggingVideo
-                                                    ? "border-[#e07a2f] bg-[#e07a2f]/8"
-                                                    : "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
+                                                    ? "border-primary bg-primary/8"
+                                                    : "border-border bg-muted hover:border-border"
                                             }`}
                                             onClick={() => !uploadingVideo && videoInputRef.current?.click()}
                                         >
                                             {uploadingVideo ? (
                                                 <div className="space-y-3">
                                                     <div className="flex items-center gap-3">
-                                                        <FileVideo className="w-5 h-5 text-[#e07a2f] flex-shrink-0" />
+                                                        <FileVideo className="w-5 h-5 text-primary flex-shrink-0" />
                                                         <div className="flex-1 min-w-0">
-                                                            <p className="text-sm font-medium text-white/85 truncate">{videoFileName}</p>
-                                                            <p className="text-xs text-white/40">{videoFileSize}</p>
+                                                            <p className="text-sm font-medium text-foreground truncate">{videoFileName}</p>
+                                                            <p className="text-xs text-muted-foreground">{videoFileSize}</p>
                                                         </div>
-                                                        <span className="text-sm font-bold text-[#e07a2f]">{videoProgress}%</span>
+                                                        <span className="text-sm font-bold text-primary">{videoProgress}%</span>
                                                     </div>
-                                                    <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                                                    <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
                                                         <div
-                                                            className="bg-gradient-to-r from-[#e07a2f] to-[#f0a060] h-2 rounded-full transition-all duration-300"
+                                                            className="bg-primary h-2 rounded-full transition-all duration-300"
                                                             style={{ width: `${videoProgress}%` }}
                                                         />
                                                     </div>
-                                                    <p className="text-xs text-white/40 text-center">
+                                                    <p className="text-xs text-muted-foreground text-center">
                                                         Uploading to Cloudinary… {videoProgress < 100 ? "please wait" : "processing…"}
                                                     </p>
                                                 </div>
                                             ) : (
                                                 <div className="flex flex-col items-center gap-3 text-center py-4">
-                                                    <div className="w-14 h-14 rounded-xl bg-[#e07a2f]/10 border border-[#e07a2f]/20 flex items-center justify-center">
-                                                        <Upload className="w-6 h-6 text-[#e07a2f]" />
+                                                    <div className="w-14 h-14 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                                                        <Upload className="w-6 h-6 text-primary" />
                                                     </div>
                                                     <div>
-                                                        <p className="text-sm font-semibold text-white/80">Drag & drop your video here</p>
-                                                        <p className="text-xs text-white/40 mt-1">or click to browse • MP4, MOV, WebM supported</p>
+                                                        <p className="text-sm font-semibold text-foreground">Drag & drop your video here</p>
+                                                        <p className="text-xs text-muted-foreground mt-1">or click to browse • MP4, MOV, WebM supported</p>
                                                     </div>
                                                     <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); videoInputRef.current?.click(); }}>
                                                         Select Video
@@ -628,8 +640,8 @@ const AdminNews = () => {
                                             )}
                                         </div>
                                     ) : (
-                                        /* Video uploaded — show preview */
-                                        <div className="rounded-xl border border-white/[0.08] bg-[#171b26] overflow-hidden">
+                                        /* Video uploaded - show preview */
+                                        <div className="rounded-xl border border-border bg-muted overflow-hidden">
                                             <video
                                                 src={editing.video_url}
                                                 controls
@@ -639,8 +651,8 @@ const AdminNews = () => {
                                             />
                                             <div className="p-3 flex items-center justify-between gap-3">
                                                 <div className="flex items-center gap-2 min-w-0">
-                                                    <FileVideo className="w-4 h-4 text-[#e07a2f] flex-shrink-0" />
-                                                    <p className="text-xs text-white/50 truncate">{editing.video_url.split("/").pop()}</p>
+                                                    <FileVideo className="w-4 h-4 text-primary flex-shrink-0" />
+                                                    <p className="text-xs text-muted-foreground truncate">{editing.video_url.split("/").pop()}</p>
                                                 </div>
                                                 <Button
                                                     type="button"
@@ -659,12 +671,12 @@ const AdminNews = () => {
 
                             {/* ── THUMBNAIL UPLOAD ── */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
+                                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                     Thumbnail / Cover Image
-                                    {postType === "image" && <span className="text-[#e07a2f] ml-1">*</span>}
+                                    {postType === "image" && <span className="text-primary ml-1">*</span>}
                                     {postType === "video" && (
-                                        <span className="ml-2 font-normal normal-case text-white/25">
-                                            (optional for video posts — video's first frame used if omitted)
+                                        <span className="ml-2 font-normal normal-case text-muted-foreground">
+                                            (optional for video posts - video's first frame used if omitted)
                                         </span>
                                     )}
                                 </label>
@@ -689,17 +701,17 @@ const AdminNews = () => {
                                         if (file) void uploadThumbnail(file);
                                     }}
                                     className={`rounded-lg border-2 border-dashed p-5 transition-colors ${
-                                        draggingThumb ? "border-[#e07a2f] bg-[#e07a2f]/5" : "border-white/[0.06] bg-white/[0.04]"
+                                        draggingThumb ? "border-primary bg-primary/5" : "border-border bg-muted"
                                     }`}
                                 >
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-md bg-[#171b26] border border-white/[0.06] flex items-center justify-center">
-                                                <ImageIcon className="w-4 h-4 text-white/40" />
+                                            <div className="w-10 h-10 rounded-md bg-muted border border-border flex items-center justify-center">
+                                                <ImageIcon className="w-4 h-4 text-muted-foreground" />
                                             </div>
                                             <div>
-                                                <p className="text-sm font-medium text-white/85">Drag & drop image here</p>
-                                                <p className="text-xs text-white/40">or choose from your computer</p>
+                                                <p className="text-sm font-medium text-foreground">Drag & drop image here</p>
+                                                <p className="text-xs text-muted-foreground">or choose from your computer</p>
                                             </div>
                                         </div>
                                         <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploadingThumb}>
@@ -707,15 +719,15 @@ const AdminNews = () => {
                                         </Button>
                                     </div>
                                     {editing.thumbnail && (
-                                        <div className="mt-4 rounded-md border border-white/[0.06] bg-[#171b26] p-3">
+                                        <div className="mt-4 rounded-md border border-border bg-muted p-3">
                                             <div className="flex items-center gap-3">
-                                                <ImageIcon className="w-4 h-4 text-white/40" />
-                                                <p className="text-xs text-white/40 break-all">{editing.thumbnail}</p>
+                                                <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                                                <p className="text-xs text-muted-foreground break-all">{editing.thumbnail}</p>
                                             </div>
                                             <Image
                                                 src={getStorageUrl(editing.thumbnail)}
                                                 alt="Thumbnail preview"
-                                                className="mt-3 w-full max-h-40 object-cover rounded-md border border-white/[0.06] bg-[#171b26]"
+                                                className="mt-3 w-full max-h-40 object-cover rounded-md border border-border bg-muted"
                                                 width={800} height={400} loading="lazy"
                                             />
                                         </div>
@@ -725,7 +737,7 @@ const AdminNews = () => {
                                     <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
                                         <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
                                         <p className="text-xs text-amber-300/80">
-                                            No thumbnail set — the video's first frame will be used automatically as the poster image in the listing and on the detail page.
+                                            No thumbnail set - the video's first frame will be used automatically as the poster image in the listing and on the detail page.
                                         </p>
                                     </div>
                                 )}
@@ -733,8 +745,8 @@ const AdminNews = () => {
 
                             {/* ── Content ── */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
-                                    Content <span className="text-[#e07a2f]">*</span>
+                                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Content <span className="text-primary">*</span>
                                 </label>
                                 <textarea
                                     className="flex w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm min-h-[150px] resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -745,12 +757,12 @@ const AdminNews = () => {
                             </div>
 
                             {/* ── Actions ── */}
-                            <div className="flex justify-end gap-3 pt-3 border-t border-white/[0.06]">
+                            <div className="flex justify-end gap-3 pt-3 border-t border-border">
                                 <Button variant="outline" onClick={handleCloseDialog}>Cancel</Button>
                                 <Button
                                     onClick={handlePublish}
                                     disabled={saving || uploadingVideo || uploadingThumb}
-                                    className="bg-[#e07a2f] hover:bg-[#c96a25] font-semibold min-w-[140px]"
+                                    className="bg-primary hover:bg-[hsl(var(--primary-hover))] font-semibold min-w-[140px]"
                                 >
                                     <Send className="w-4 h-4 mr-2" />
                                     {saving ? "Publishing…" : editing?.id ? "Update & Publish" : "Publish"}

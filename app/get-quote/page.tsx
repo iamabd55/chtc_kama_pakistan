@@ -112,7 +112,7 @@ export default async function GetQuotePage({ searchParams }: GetQuotePageProps) 
                                             <div className={`${i < timelineSteps.length - 1 ? "pb-4" : ""} min-w-0 pt-0.5`}>
                                                 <p className="text-sm text-slate-800">
                                                     <span className="font-semibold text-slate-900">{step.title}</span>
-                                                    <span className="text-slate-600"> – {step.desc}</span>
+                                                    <span className="text-slate-600"> - {step.desc}</span>
                                                 </p>
                                             </div>
                                         </li>
@@ -252,7 +252,7 @@ export default async function GetQuotePage({ searchParams }: GetQuotePageProps) 
                                     </select>
                                 </div>
 
-                                {/* Row 4: Textarea — shorter now that fields are compressed above */}
+                                {/* Row 4: Textarea - shorter now that fields are compressed above */}
                                 <textarea
                                     name="requirements"
                                     rows={2}

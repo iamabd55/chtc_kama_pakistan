@@ -29,7 +29,7 @@ export default function BrandsPage() {
             <section className="py-16 bg-kama-gradient">
                 <div className="container text-center">
                     <h1 className="text-4xl md:text-5xl font-display font-bold text-primary-foreground mb-4">CHTC Brands</h1>
-                    <p className="text-primary-foreground/70 max-w-xl mx-auto">Three brands, one commitment — delivering the right vehicle for every need in Pakistan.</p>
+                    <p className="text-primary-foreground/70 max-w-xl mx-auto">Three brands, one commitment - delivering the right vehicle for every need in Pakistan.</p>
                 </div>
             </section>
             <section className="py-20">

@@ -87,7 +87,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
 
     return buildPageMetadata({
-        title: `${config.heroTitle} — CHTC Brands Pakistan`,
+        title: `${config.heroTitle} - CHTC Brands Pakistan`,
         description: config.heroDescription,
         path: `/brands/${brand}`,
         imageAlt: `${config.name} commercial vehicles by Al Nasir Motors Pakistan`,

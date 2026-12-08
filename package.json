@@ -8,7 +8,10 @@
     "build:turbopack": "next build --turbopack",
     "build:webpack": "next build --webpack",
     "start": "next start",
-    "lint": "eslint . --ext .js,.jsx,.ts,.tsx"
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/lib/__tests__/*.test.ts",
+    "check:dashes": "node -e \"const fs=require('fs'),path=require('path');const bad=[];(function walk(d){for(const f of fs.readdirSync(d)){const p=path.join(d,f);if(fs.statSync(p).isDirectory())walk(p);else if(/\\.(ts|tsx|css|js|jsx)$/.test(f)&&fs.readFileSync(p,'utf8').includes('\\u2014'))bad.push(p);}})('src');if(bad.length){console.error('U+2014 found in:',bad);process.exit(1);}\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

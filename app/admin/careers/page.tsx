@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { adminDb } from "@/lib/supabase/adminClient";
 import { Plus, Pencil, Trash2, Search, Briefcase, MapPin, Clock, Calendar, FileText, ListChecks, ClipboardList, DollarSign } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { sanitizeDashes, sanitizeNullableDashes, sanitizeStringArray } from "@/lib/sanitizeDashes";
 import {
     Dialog,
     DialogContent,
@@ -48,10 +49,10 @@ function Field({
 }) {
     return (
         <div className={`space-y-1.5 ${className}`}>
-            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-white/50">
+            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {Icon && <Icon className="w-3.5 h-3.5" />}
                 {label}
-                {required && <span className="text-[#e07a2f]">*</span>}
+                {required && <span className="text-primary">*</span>}
             </label>
             {children}
         </div>
@@ -90,7 +91,7 @@ const AdminCareers = () => {
     const openNew = () => {
         setEditing({
             job_type: "full-time",
-            is_active: true,  // always active — shown immediately on client side
+            is_active: true,  // always active - shown immediately on client side
             location: "Lahore, Pakistan",
             requirements: [],
             responsibilities: [],
@@ -115,14 +116,14 @@ const AdminCareers = () => {
         }
         setSaving(true);
         const payload = {
-            title: editing.title,
-            department: editing.department,
-            location: editing.location || "Lahore, Pakistan",
+            title: sanitizeDashes(editing.title),
+            department: sanitizeDashes(editing.department),
+            location: sanitizeDashes(editing.location || "Lahore, Pakistan"),
             job_type: editing.job_type || "full-time",
-            description: editing.description,
-            requirements: editing.requirements || [],
-            responsibilities: editing.responsibilities || [],
-            salary_range: editing.salary_range || null,
+            description: sanitizeDashes(editing.description),
+            requirements: sanitizeStringArray(editing.requirements),
+            responsibilities: sanitizeStringArray(editing.responsibilities),
+            salary_range: sanitizeNullableDashes(editing.salary_range) || null,
             deadline: editing.deadline,
             is_active: true, // always publish immediately
         };
@@ -166,14 +167,14 @@ const AdminCareers = () => {
             accessor: (r: CareerPost) => (
                 <div>
                     <p className="font-medium">{r.title}</p>
-                    <p className="text-xs text-white/40">{r.department}</p>
+                    <p className="text-xs text-muted-foreground">{r.department}</p>
                 </div>
             ),
         },
         {
             header: "Type",
             accessor: (r: CareerPost) => (
-                <span className="capitalize text-sm px-2 py-0.5 rounded-full bg-white/[0.06] text-white/70">{r.job_type}</span>
+                <span className="capitalize text-sm px-2 py-0.5 rounded-full bg-muted text-foreground">{r.job_type}</span>
             ),
         },
         { header: "Location", accessor: "location" as keyof CareerPost },
@@ -227,13 +228,13 @@ const AdminCareers = () => {
             title="Career Posts"
             subtitle={`${posts.length} positions`}
             actions={
-                <Button onClick={openNew} className="font-display font-semibold bg-[#e07a2f] hover:bg-[#c96a25]">
+                <Button onClick={openNew} className="font-display font-semibold bg-primary hover:bg-[hsl(var(--primary-hover))]">
                     <Plus className="w-4 h-4 mr-2" /> Add Position
                 </Button>
             }
         >
             <div className="mb-6 max-w-sm relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                     placeholder="Search positions..."
                     value={search}
@@ -245,10 +246,10 @@ const AdminCareers = () => {
             <DataTable columns={columns} data={filteredPosts} loading={loading} />
 
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto">
+                <DialogContent className="admin-edit-drawer max-w-2xl max-h-[88vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="font-display flex items-center gap-2">
-                            <Briefcase className="w-5 h-5 text-[#e07a2f]" />
+                            <Briefcase className="w-5 h-5 text-primary" />
                             {editing?.id ? "Edit Career Post" : "New Career Post"}
                         </DialogTitle>
                     </DialogHeader>
@@ -257,7 +258,7 @@ const AdminCareers = () => {
                         <div className="mt-4 space-y-6">
                             {/* ── Basic Info ── */}
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-widest text-white/30 mb-3">Basic Info</p>
+                                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Basic Info</p>
                                 <div className="grid grid-cols-1 gap-4">
                                     <Field label="Job Title" required icon={Briefcase}>
                                         <Input
@@ -328,7 +329,7 @@ const AdminCareers = () => {
                                     <Field label="Salary Range (optional)" icon={DollarSign}>
                                         <Input
                                             id="career-salary"
-                                            placeholder="e.g. PKR 60,000 – 80,000 / month"
+                                            placeholder="e.g. PKR 60,000 - 80,000 / month"
                                             value={editing.salary_range || ""}
                                             onChange={(e) =>
                                                 setEditing({ ...editing, salary_range: e.target.value })
@@ -339,8 +340,8 @@ const AdminCareers = () => {
                             </div>
 
                             {/* ── Description ── */}
-                            <div className="border-t border-white/[0.06] pt-5">
-                                <p className="text-[11px] font-bold uppercase tracking-widest text-white/30 mb-3">Description</p>
+                            <div className="border-t border-border pt-5">
+                                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Description</p>
                                 <Field label="Role Description" required icon={FileText}>
                                     <textarea
                                         id="career-description"
@@ -355,8 +356,8 @@ const AdminCareers = () => {
                             </div>
 
                             {/* ── Lists ── */}
-                            <div className="border-t border-white/[0.06] pt-5">
-                                <p className="text-[11px] font-bold uppercase tracking-widest text-white/30 mb-3">Lists <span className="normal-case font-normal text-white/25">(one item per line)</span></p>
+                            <div className="border-t border-border pt-5">
+                                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Lists <span className="normal-case font-normal text-muted-foreground">(one item per line)</span></p>
                                 <div className="grid grid-cols-1 gap-4">
                                     <Field label="Requirements" icon={ListChecks}>
                                         <textarea
@@ -390,7 +391,7 @@ const AdminCareers = () => {
                             </div>
 
                             {/* ── Actions ── */}
-                            <div className="flex justify-end gap-3 pt-2 border-t border-white/[0.06]">
+                            <div className="flex justify-end gap-3 pt-2 border-t border-border">
                                 <Button
                                     variant="outline"
                                     onClick={() => setDialogOpen(false)}
@@ -400,7 +401,7 @@ const AdminCareers = () => {
                                 <Button
                                     onClick={handleSave}
                                     disabled={saving}
-                                    className="bg-[#e07a2f] hover:bg-[#c96a25] font-semibold min-w-[120px]"
+                                    className="bg-primary hover:bg-[hsl(var(--primary-hover))] font-semibold min-w-[120px]"
                                 >
                                     {saving ? "Saving…" : editing?.id ? "Update Post" : "Create Post"}
                                 </Button>

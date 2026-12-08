@@ -220,7 +220,7 @@ export default async function AboutSectionPage({ params }: AboutSectionPageProps
                                     key={client.id}
                                     className="rounded-2xl border border-border bg-card shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col items-center justify-center gap-3 p-6"
                                 >
-                                    {/* Logo area — fixed height, contain so nothing is cropped */}
+                                    {/* Logo area - fixed height, contain so nothing is cropped */}
                                     <div className="w-full flex items-center justify-center h-20 px-2">
                                         <Image
                                             src={resolveLogoUrl(client.logo_url)}

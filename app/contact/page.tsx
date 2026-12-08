@@ -40,14 +40,14 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
             icon: Mail,
             title: "Email",
             lines: [
-                settings?.support_email || "info@alnasirmotors.com.pk",
-                settings?.sales_email || "sales@alnasirmotors.com.pk",
+                settings?.support_email || "izhar@alnasirmotors.com",
+                settings?.sales_email || "izhar@alnasirmotors.com",
             ],
         },
         {
             icon: Clock,
             title: "Business Hours",
-            lines: ["Mon – Fri: 9:00 AM – 6:00 PM", "Sat: 9:00 AM – 2:00 PM"],
+            lines: ["Mon - Fri: 9:00 AM - 6:00 PM", "Sat: 9:00 AM - 2:00 PM"],
         },
         {
             icon: MessageCircle,

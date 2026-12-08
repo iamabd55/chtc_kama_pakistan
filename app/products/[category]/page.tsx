@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (!category) return { title: "Category Not Found" };
 
     return buildPageMetadata({
-        title: `${category.name} — Al Nasir Motors Pakistan`,
+        title: `${category.name} - Al Nasir Motors Pakistan`,
         description: category.description ?? `Browse our ${category.name} range.`,
         path: `/products/${slug}`,
         imageAlt: `${category.name} commercial vehicles by Al Nasir Motors Pakistan`,

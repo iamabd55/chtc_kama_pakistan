@@ -14,8 +14,8 @@ type SortOption = "featured" | "name-asc" | "name-desc" | "newest";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
     { value: "featured", label: "Featured First" },
-    { value: "name-asc", label: "Name A — Z" },
-    { value: "name-desc", label: "Name Z — A" },
+    { value: "name-asc", label: "Name A - Z" },
+    { value: "name-desc", label: "Name Z - A" },
     { value: "newest", label: "Newest Added" },
 ];
 

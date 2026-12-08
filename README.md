@@ -1,18 +1,22 @@
+<div align="center">
+
 # Al Nasir Motors Pakistan
 
-> A production-grade commercial vehicle marketing platform and operations admin panel built for CHTC Kama and Kinwin brands in Pakistan.
+**Commercial vehicle platform & operations admin panel for CHTC Kama and Kinwin in Pakistan.**
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-Backend-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com/)
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed-Vercel-black?logo=vercel&logoColor=white)](https://www.alnasirmotors.com)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres_%26_Auth-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://www.alnasirmotors.com)
 
-**🌐 Live Site → [alnasirmotors.com](https://www.alnasirmotors.com)** &nbsp;&nbsp; **🔐 Admin Panel → [alnasirmotors.com/admin](https://www.alnasirmotors.com/admin)**
+[Live Website](https://www.alnasirmotors.com) · [Admin Panel](https://www.alnasirmotors.com/admin)
+
+</div>
 
 ---
 
-## Screenshots
+## Preview
 
 ![Homepage](/public/screenshots/homepage.png)
 
@@ -26,93 +30,40 @@
 
 ## Overview
 
-This is the official web platform for **Al Nasir Motors Pakistan**, a commercial vehicle distributor for CHTC Kama and Kinwin brands. The platform consists of two parts:
+**Al Nasir Motors Pakistan** is a full-stack web platform built with Next.js App Router and Supabase:
 
-- **Public website** — product catalog, dealer finder, inquiries, news, careers, gallery, and testimonials
-- **Admin panel** — a fully secured internal workspace for managing all content, leads, and site settings
+- **Public Storefront:** Vehicle catalog with search (`/products?q=`), side-by-side vehicle comparison, interactive dealer locator, inquiry tracking, news, careers, gallery, and customer testimonials.
+- **Admin Workspace:** Mobile-first operations dashboard with role-based access control, dynamic product & media management, direct email replies to customer inquiries, and sales analytics.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
+| Layer | Technologies |
 |---|---|
-| Framework | Next.js 16 (App Router) |
-| Language | TypeScript |
-| UI | React 19, shadcn/ui, Radix UI |
-| Styling | Tailwind CSS v4 (CSS-native `@theme`) |
-| Animation | Framer Motion v12, tw-animate-css |
-| Backend | Supabase — Postgres, Auth, Storage, RLS |
-| Email | Resend |
-| Maps | Leaflet / react-leaflet |
-| Charts | Recharts |
-| Fonts | Poppins, Rajdhani, DM Sans |
-
-> Tailwind CSS v4 is configured entirely through the `@theme` block in `app/globals.css` using the PostCSS compiler. The `tailwind.config.ts` file is retained only for editor IntelliSense and the shadcn CLI.
+| **Framework** | Next.js 16 (App Router, Turbopack), React 19, TypeScript 5 |
+| **Styling & UI** | Tailwind CSS v4 (`@theme`), shadcn/ui, Radix UI, Framer Motion |
+| **Backend & Auth** | Supabase (Postgres, Auth, Storage, Row Level Security) |
+| **Email & Media** | Resend (transactional & admin reply emails), Cloudinary (video CDN) |
+| **Maps & Charts** | Leaflet / react-leaflet, Recharts |
 
 ---
 
-## Features
+## Key Features
 
-### Public Website
-
-- **Hero slideshow** — dynamic slides managed from the admin panel with Supabase Storage fallback
-- **Product catalog** — `/products`, `/products/[category]`, and full detail pages with specs, image gallery, brochure download, and an inline inquiry form
-- **Vehicle comparison** — side-by-side comparison of up to 3 models
-- **Dealer finder** — interactive Leaflet map with city and province filters, plus individual dealer detail pages
-- **Inquiry system** — every submission gets a unique reference ID; customers can track their inquiry status at `/track-inquiry` without logging in
-- **Testimonials** — customers submit reviews publicly; admin approves them before they appear on the site
-- **Careers** — job listings with individual detail pages and a CV upload/URL application form
-- **News & gallery** — fully database-driven
-- **Announcement banner** — scrolling top banner toggled on/off from the admin dashboard
+### Public Storefront
+- **Product Catalog & Search:** Category/brand filtering, `/products?q=` deep-link search, image galleries, specifications tables, brochure downloads, and inline inquiry forms.
+- **Vehicle Comparison:** Side-by-side spec comparison for up to 3 models.
+- **Dealer Network:** Interactive Leaflet map with city and province filters plus dedicated dealer pages.
+- **Inquiry Tracking:** Every inquiry receives a unique `INQ-` reference ID trackable at `/track-inquiry` without signing in.
+- **News, Careers & Testimonials:** Dynamic news/video posts, job listings with CV applications, and admin-moderated customer reviews.
 
 ### Admin Panel
-
-- **Role-based access control** via `admin_profiles` — four roles: `super_admin`, `editor`, `sales`, `hr`
-- **Full content management** — products, categories, dealers, news, careers, team members, testimonials, gallery
-- **Inquiry pipeline** — search, filter, update status, add notes, assign to team members, schedule follow-ups, send email updates to customers
-- **Analytics dashboard** — inquiry volume over time, type breakdown, status funnel, top cities, and trends
-- **1-hour session security** — automatic sign-out at 60 minutes with a warning toast at 55 minutes
-- **Light / Dark theme** — persistent across sessions via localStorage
-- **Mobile-first admin layout** — collapsible sidebar, adaptive menus, dedicated bottom navigation bar on small screens
-- **Auto cache revalidation** — any dealer CRUD operation instantly updates the static `/find-dealer` pages
-- **Automated storage cleanup** — deleting a product or category removes all associated files from Supabase Storage
-
----
-
-## Project Structure
-
-```
-chtc_kama_pakistan/
-├── app/
-│   ├── globals.css           # Tailwind v4 @theme, custom styles, @source directives
-│   ├── layout.tsx            # Root layout, fonts, SEO metadata, JSON-LD
-│   ├── page.tsx              # Homepage
-│   ├── sitemap.ts            # Dynamic sitemap
-│   ├── robots.ts             # Disallows /admin from indexing
-│   ├── products/             # Catalog, category, detail, and compare routes
-│   ├── find-dealer/          # Dealer directory and individual dealer pages
-│   ├── admin/                # Admin panel — 15 modules
-│   └── api/                  # All server-side route handlers
-├── src/
-│   ├── components/           # UI components (admin, home, products, testimonials)
-│   ├── lib/
-│   │   ├── supabase/         # Browser/server clients, TypeScript types, storage cleanup
-│   │   ├── notifications/    # Resend email templates
-│   │   ├── validation/       # Zod schemas
-│   │   ├── revalidate-dealers.ts
-│   │   └── seo.ts
-│   └── hooks/
-│       ├── useAdminSession.ts    # Enforces 1-hour session expiry
-│       ├── useAdminTheme.tsx     # Dark/Light mode context provider
-│       └── useOptimization.ts   # Debounce utilities
-├── public/
-│   └── screenshots/          # README preview images
-├── .env.example
-├── next.config.ts
-├── tailwind.config.ts
-└── package.json
-```
+- **Role-Based Access Control:** Four roles (`super_admin`, `editor`, `sales`, `hr`) backed by `admin_profiles` and enforced server-side across all `/api/admin/*` routes.
+- **Dashboard & Analytics:** Cached KPI overview with skeleton loading, inquiry trend charts, type/status breakdowns, top cities, and response-time metrics at `/admin/analytics`.
+- **Products & Content CMS:** Mobile card views with bottom-sheet filters, bulk actions, drag-reorderable key features and specification rows, and automated Supabase/Cloudinary media cleanup.
+- **Inquiry Pipeline & Direct Email:** Status filter chips, Call/WhatsApp/Email quick actions, and direct branded email replies sent straight from the admin panel (automatically marking inquiries as `Responded`).
+- **Workspace UX:** Persistent Light/Dark theme, `⌘K` command palette, real-time bell notifications, 1-hour session expiry, and instant cache revalidation for dealer pages.
 
 ---
 
@@ -120,113 +71,134 @@ chtc_kama_pakistan/
 
 ### Prerequisites
 
-- Node.js 18+
+- **Node.js** 18+ (20+ recommended)
+- **Supabase**, **Resend**, and **Cloudinary** accounts
 
-### Installation
-
-**1. Clone the repository**
+### Local Setup
 
 ```bash
+# 1. Clone the repository
 git clone https://github.com/your-username/chtc_kama_pakistan.git
 cd chtc_kama_pakistan
-```
 
-**2. Install dependencies**
-
-```bash
+# 2. Install dependencies
 npm install
-```
 
-**3. Add environment variables**
-
-```bash
+# 3. Configure environment variables
 cp .env.example .env.local
-```
 
-Fill in the values — see [Environment Variables](#environment-variables) below.
-
-**4. Start the development server**
-
-```bash
+# 4. Start the development server
 npm run dev
 ```
 
-| URL | |
+| App | Local URL |
 |---|---|
-| `http://localhost:3000` | Public website |
-| `http://localhost:3000/admin` | Admin panel |
+| Public Storefront | `http://localhost:3000` |
+| Admin Panel | `http://localhost:3000/admin` |
 
 ---
 
 ## Environment Variables
 
-### Required
+<details>
+<summary><strong>Required &amp; Optional Variables</strong> (click to expand)</summary>
 
+### Supabase
 | Variable | Description |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (public) key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Service role key — server-only, never expose to the browser |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable (`sb_publishable_...`) or anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase secret (`sb_secret_...`) or service role key (server-only) |
 
-### Email
-
+### Email (Resend)
 | Variable | Description |
 |---|---|
 | `RESEND_API_KEY` | Resend API key |
-| `NOTIFICATION_FROM_EMAIL` | Verified sender address |
+| `NOTIFICATION_FROM_EMAIL` | Verified sender address for automated emails (e.g. `noreply@alnasirmotors.com`) |
 | `NOTIFICATION_FROM_NAME` | Sender display name |
-| `SALES_NOTIFICATION_EMAIL` | Admin inbox for new inquiry and testimonial alerts |
+| `SALES_NOTIFICATION_EMAIL` | Admin inbox receiving new inquiry and testimonial alerts (`izhar@alnasirmotors.com`) |
+| `ADMIN_REPLY_FROM_EMAIL` | Optional sender address for direct admin panel replies (defaults to `SALES_NOTIFICATION_EMAIL`) |
 
-### Optional
-
+### Media (Cloudinary)
 | Variable | Description |
 |---|---|
-| `NEXT_PUBLIC_SITE_URL` | Canonical URL for SEO, sitemap, and emails |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for news video uploads |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+
+### Optional
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL for SEO, sitemap, and email links |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics measurement ID |
-| `INQUIRY_WEBHOOK_URL` | Webhook endpoint called on new inquiry submissions |
+| `INQUIRY_WEBHOOK_URL` | Optional webhook triggered on new inquiry submissions |
+
+</details>
+
+---
+
+## Project Structure
+
+<details>
+<summary><strong>Directory Overview</strong> (click to expand)</summary>
+
+```text
+chtc_kama_pakistan/
+├── app/
+│   ├── globals.css              # Tailwind v4 @theme & global styles
+│   ├── layout.tsx               # Root layout, fonts, SEO metadata, JSON-LD
+│   ├── sitemap.ts & robots.ts   # Dynamic sitemap & crawler rules
+│   ├── products/                # Catalog, category, detail & compare routes
+│   ├── find-dealer/             # Interactive dealer finder & detail pages
+│   ├── admin/                   # Admin panel routes & loading states
+│   └── api/                     # Public & authenticated API route handlers
+├── src/
+│   ├── components/              # UI components (admin, home, products, news)
+│   ├── hooks/                   # Admin session, theme & utility hooks
+│   └── lib/
+│       ├── supabase/            # Browser/server clients, types & cleanup
+│       ├── notifications/       # Resend email templates
+│       ├── validation/          # Input & phone normalization/validation
+│       └── __tests__/           # Unit tests
+├── scripts/                     # One-off maintenance scripts
+├── next.config.ts
+└── package.json
+```
+
+</details>
 
 ---
 
 ## API Reference
 
-### Public — Inquiries
+<details>
+<summary><strong>Public &amp; Admin Endpoints</strong> (click to expand)</summary>
 
-| Method | Endpoint | Description |
+### Public
+| Method | Endpoint | Purpose |
 |---|---|---|
-| `POST` | `/api/inquiries/contact` | General contact form |
-| `POST` | `/api/inquiries/quote` | Quote / brochure request |
+| `POST` | `/api/inquiries/contact` | General contact form submission |
+| `POST` | `/api/inquiries/quote` | Quote & brochure request |
 | `POST` | `/api/inquiries/product` | Product page inquiry |
-| `POST` | `/api/inquiries/after-sales` | After-sales / service request |
-| `GET` `POST` | `/api/inquiries/track` | Public status lookup by reference number |
-
-### Public — Careers & Testimonials
-
-| Method | Endpoint | Description |
-|---|---|---|
+| `POST` | `/api/inquiries/after-sales` | After-sales & service request |
+| `GET` / `POST` | `/api/inquiries/track` | Public status lookup by reference ID |
 | `POST` | `/api/careers/apply` | Job application with CV upload or link |
-| `POST` | `/api/testimonials/submit` | Submit a review (stored as `pending`) |
+| `POST` | `/api/testimonials/submit` | Public review submission (`pending` moderation) |
 
-### Admin (authenticated)
-
-| Method | Endpoint | Description |
+### Admin (Authenticated)
+| Method | Endpoint | Purpose |
 |---|---|---|
 | `GET` | `/api/admin/inquiries` | List and filter inquiries |
-| `PATCH` | `/api/admin/inquiries/[id]` | Update status, notes, assignee |
-| `DELETE` | `/api/admin/inquiries/[id]` | Delete inquiry |
-| `POST` | `/api/admin/inquiries/bulk-delete` | Bulk delete |
+| `PATCH` | `/api/admin/inquiries/[id]` | Update inquiry status |
+| `POST` | `/api/admin/inquiries/[id]/reply` | Send branded email reply & mark `Responded` |
+| `DELETE` | `/api/admin/inquiries/[id]` | Delete single inquiry |
+| `POST` | `/api/admin/inquiries/bulk-delete` | Bulk delete inquiries |
+| `POST` | `/api/admin/cloudinary-sign` | Sign Cloudinary video upload |
+| `POST` | `/api/admin/cloudinary-delete` | Delete Cloudinary video asset |
 | `POST` | `/api/admin/revalidate/dealers` | Purge static dealer page caches |
 | `*` | `/api/admin/users` | Admin user management (`super_admin` only) |
 
----
-
-## Admin Roles
-
-| Role | Access |
-|---|---|
-| `super_admin` | Full access including user management |
-| `editor` | Products, categories, news, careers, team, testimonials |
-| `sales` | Inquiries and dealers |
-| `hr` | Careers and job applications |
+</details>
 
 ---
 
@@ -235,19 +207,28 @@ npm run dev
 | Command | Description |
 |---|---|
 | `npm run dev` | Start development server |
-| `npm run build` | Production build |
-| `npm run build:turbopack` | Production build with Turbopack |
-| `npm run start` | Serve the production build locally |
+| `npm run build` | Build for production |
+| `npm run start` | Start production server |
+| `npm run typecheck` | Run TypeScript type check (`tsc --noEmit`) |
+| `npm run test` | Run unit tests |
 | `npm run lint` | Run ESLint |
+| `npm run check:dashes` | Verify no U+2014 characters in `src/` |
 
 ---
 
-## Deployment
+## Admin Roles
 
-| Service | Purpose |
+| Role | Permissions |
 |---|---|
-| [Vercel](https://vercel.com/) | Next.js hosting |
-| [Supabase](https://supabase.com/) | Postgres database, Auth, Storage |
-| [Resend](https://resend.com/) | Transactional email |
+| `super_admin` | Full access including user management |
+| `editor` | Products, categories, news, careers, team, testimonials |
+| `sales` | Inquiries and dealers |
+| `hr` | Careers and job applications |
 
-© 2026 Al-Nasir-Motors. All rights reserved.
+---
+
+<div align="center">
+
+© 2027 Al Nasir Motors Pakistan. All rights reserved.
+
+</div>

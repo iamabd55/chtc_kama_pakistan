@@ -84,7 +84,7 @@ function cloudinaryVideoThumbnail(videoUrl: string, width = 800, height = 450): 
     }
 }
 
-/** VideoOverlay — play button icon shown over video-post thumbnails */
+/** VideoOverlay - play button icon shown over video-post thumbnails */
 function VideoPlayBadge() {
     return (
         <div className="absolute inset-0 flex items-center justify-center bg-black/30 transition-all group-hover:bg-black/50">
