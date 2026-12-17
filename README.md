@@ -42,9 +42,9 @@
 | Layer | Technologies |
 |---|---|
 | **Framework** | Next.js 16 (App Router, Turbopack), React 19, TypeScript 5 |
-| **Styling & UI** | Tailwind CSS v4 (`@theme`), shadcn/ui, Radix UI, Framer Motion |
+| **Styling & UI** | Tailwind CSS v4 (`@theme`), shadcn/ui, Radix UI, GSAP (scroll animations), Framer Motion, Phosphor icons |
 | **Backend & Auth** | Supabase (Postgres, Auth, Storage, Row Level Security) |
-| **Email & Media** | Resend (transactional & admin reply emails), Cloudinary (video CDN) |
+| **Email & Media** | Resend (transactional & admin reply emails), Cloudinary (hero photos and news videos) |
 | **Maps & Charts** | Leaflet / react-leaflet, Recharts |
 
 ---
@@ -52,18 +52,21 @@
 ## Key Features
 
 ### Public Storefront
+- **Home Page:** Full-width photo hero under a transparent header, scroll-driven GSAP sections, and vehicle, brand and client sections that grow with the catalog.
 - **Product Catalog & Search:** Category/brand filtering, `/products?q=` deep-link search, image galleries, specifications tables, brochure downloads, and inline inquiry forms.
 - **Vehicle Comparison:** Side-by-side spec comparison for up to 3 models.
 - **Dealer Network:** Interactive Leaflet map with city and province filters plus dedicated dealer pages.
 - **Inquiry Tracking:** Every inquiry receives a unique `INQ-` reference ID trackable at `/track-inquiry` without signing in.
 - **News, Careers & Testimonials:** Dynamic news/video posts, job listings with CV applications, and admin-moderated customer reviews.
+- **Accessible Motion:** Animations respect `prefers-reduced-motion`, and every page stays readable if scripts fail to load.
 
 ### Admin Panel
 - **Role-Based Access Control:** Four roles (`super_admin`, `editor`, `sales`, `hr`) backed by `admin_profiles` and enforced server-side across all `/api/admin/*` routes.
 - **Dashboard & Analytics:** Cached KPI overview with skeleton loading, inquiry trend charts, type/status breakdowns, top cities, and response-time metrics at `/admin/analytics`.
 - **Products & Content CMS:** Mobile card views with bottom-sheet filters, bulk actions, drag-reorderable key features and specification rows, and automated Supabase/Cloudinary media cleanup.
+- **Page Content & Media:** Edit page headings, text, buttons and home page sections at `/admin/content`, and client logos and certificates at `/admin/media`, without a deployment.
 - **Inquiry Pipeline & Direct Email:** Status filter chips, Call/WhatsApp/Email quick actions, and direct branded email replies sent straight from the admin panel (automatically marking inquiries as `Responded`).
-- **Workspace UX:** Persistent Light/Dark theme, `⌘K` command palette, real-time bell notifications, 1-hour session expiry, and instant cache revalidation for dealer pages.
+- **Workspace UX:** Persistent Light/Dark theme, `⌘K` command palette, real-time bell notifications, 1-hour session expiry, and public pages that refresh as soon as content is saved.
 
 ---
 
@@ -71,14 +74,14 @@
 
 ### Prerequisites
 
-- **Node.js** 18+ (20+ recommended)
+- **Node.js** 20.9+
 - **Supabase**, **Resend**, and **Cloudinary** accounts
 
 ### Local Setup
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/chtc_kama_pakistan.git
+git clone https://github.com/iamabd55/chtc_kama_pakistan.git
 cd chtc_kama_pakistan
 
 # 2. Install dependencies
@@ -90,6 +93,10 @@ cp .env.example .env.local
 # 4. Start the development server
 npm run dev
 ```
+
+### Database Migration
+
+Editable page content needs one extra table. In the Supabase dashboard, open **SQL Editor**, paste in [`supabase/migrations/20261217_site_content.sql`](supabase/migrations/20261217_site_content.sql) and run it. It is safe to run more than once. Until then the site shows its built-in text and `/admin/content` cannot save.
 
 | App | Local URL |
 |---|---|
@@ -131,9 +138,19 @@ npm run dev
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for SEO, sitemap, and email links |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics measurement ID |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Uses Google Maps for the dealer map instead of Leaflet |
 | `INQUIRY_WEBHOOK_URL` | Optional webhook triggered on new inquiry submissions |
 
 </details>
+
+---
+
+## Images & Performance
+
+- **Storage:** Product, category, news and gallery photos live in Supabase Storage. Hero photos and news videos live in Cloudinary.
+- **Delivery:** `next/image` resizes every photo to fit the screen, converts it to AVIF or WebP and keeps the copy for a month. Uploads only need to be good originals. On Vercel this counts towards the image optimization allowance, so `next.config.ts` keeps the list of sizes short.
+- **Data:** Public queries go through `src/lib/public-cache.ts` (two minutes). Admin saves call `revalidateSitePages()`, which clears it at once. Never put private data, such as inquiries or applications, in this cache.
+- **Scripts:** GSAP loads after the first view through `src/hooks/useSectionGSAP.ts`. Do not import `@/lib/gsap` directly in home page sections.
 
 ---
 
@@ -154,12 +171,16 @@ chtc_kama_pakistan/
 │   └── api/                     # Public & authenticated API route handlers
 ├── src/
 │   ├── components/              # UI components (admin, home, products, news)
-│   ├── hooks/                   # Admin session, theme & utility hooks
+│   │   └── site/                # Shared public pieces: icons, page headers, cards, motion
+│   ├── hooks/                   # Admin session, theme, deferred GSAP & utility hooks
 │   └── lib/
+│       ├── siteContent.ts       # Default page content & its admin form schema
+│       ├── public-cache.ts      # Shared cache for public queries
 │       ├── supabase/            # Browser/server clients, types & cleanup
 │       ├── notifications/       # Resend email templates
 │       ├── validation/          # Input & phone normalization/validation
 │       └── __tests__/           # Unit tests
+├── supabase/migrations/         # SQL to run in the Supabase dashboard
 ├── scripts/                     # One-off maintenance scripts
 ├── next.config.ts
 └── package.json
@@ -195,7 +216,10 @@ chtc_kama_pakistan/
 | `POST` | `/api/admin/inquiries/bulk-delete` | Bulk delete inquiries |
 | `POST` | `/api/admin/cloudinary-sign` | Sign Cloudinary video upload |
 | `POST` | `/api/admin/cloudinary-delete` | Delete Cloudinary video asset |
-| `POST` | `/api/admin/revalidate/dealers` | Purge static dealer page caches |
+| `*` | `/api/admin/content` | Read, save and reset editable page content |
+| `*` | `/api/admin/media` | Manage client logos and certificates |
+| `POST` | `/api/admin/revalidate/site` | Refresh all public pages after an admin save |
+| `POST` | `/api/admin/revalidate/dealers` | Refresh public pages after a dealer change |
 | `*` | `/api/admin/users` | Admin user management (`super_admin` only) |
 
 </details>
