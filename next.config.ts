@@ -1,4 +1,8 @@
+import net from "node:net";
 import type { NextConfig } from "next";
+
+// Node abandons a connection attempt after 250 ms, too short for slow networks: resizing a remote photo then fails with a 500.
+net.setDefaultAutoSelectFamilyAttemptTimeout(2500);
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.15", "192.168.100.25"],
@@ -20,11 +24,12 @@ const nextConfig: NextConfig = {
 
   // Image optimization configuration
   images: {
-    unoptimized: true,
+    // Few sizes on purpose: each combination counts towards the host's monthly resizing allowance.
+    // Uploads get a new file name every time, so a resized copy can be kept for a month.
     formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 2592000,
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    minimumCacheTTL: 2678400,
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [96, 192, 384],
     remotePatterns: [
       {
         protocol: "https",
