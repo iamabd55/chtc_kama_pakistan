@@ -14,7 +14,9 @@
     "check:dashes": "node -e \"const fs=require('fs'),path=require('path');const bad=[];(function walk(d){for(const f of fs.readdirSync(d)){const p=path.join(d,f);if(fs.statSync(p).isDirectory())walk(p);else if(/\\.(ts|tsx|css|js|jsx)$/.test(f)&&fs.readFileSync(p,'utf8').includes('\\u2014'))bad.push(p);}})('src');if(bad.length){console.error('U+2014 found in:',bad);process.exit(1);}\""
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^3.10.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-accordion": "^1.2.11",
     "@radix-ui/react-alert-dialog": "^1.1.14",
     "@radix-ui/react-aspect-ratio": "^1.1.7",
@@ -52,6 +54,7 @@
     "date-fns": "^3.6.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.34.3",
+    "gsap": "^3.15.1",
     "input-otp": "^1.4.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.462.0",
