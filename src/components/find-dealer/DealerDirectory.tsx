@@ -1,59 +1,78 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { BRAND_LABELS } from "@/components/site/ProductCard";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { MapPin, Phone, MessageCircle, ExternalLink, Search } from "lucide-react";
+import { ArrowRight, ExternalLink, MapPin, WhatsApp, Phone, Search } from "@/components/site/icons";
 import type { Dealer } from "@/lib/supabase/types";
 
-const DealerLeafletMap = dynamic(() => import("@/components/find-dealer/DealerLeafletMap"), {
-    ssr: false,
-    loading: () => <div className="h-full w-full bg-muted animate-pulse" aria-label="Loading map" />,
-});
+const MapLoading = () => <div className="skeleton h-full w-full rounded-none" role="status" aria-label="Loading map" />;
 
-const DealerGoogleMap = dynamic(() => import("@/components/find-dealer/DealerGoogleMap"), {
-    ssr: false,
-    loading: () => <div className="h-full w-full bg-muted animate-pulse" aria-label="Loading map" />,
-});
+const DealerLeafletMap = dynamic(() => import("@/components/find-dealer/DealerLeafletMap"), { ssr: false, loading: MapLoading });
+const DealerGoogleMap = dynamic(() => import("@/components/find-dealer/DealerGoogleMap"), { ssr: false, loading: MapLoading });
 
 interface DealerDirectoryProps {
     dealers: Dealer[];
 }
 
-const PROVINCES: Dealer["province"][] = ["Punjab", "Sindh", "KPK", "Balochistan", "AJK", "GB", "ICT"];
+const PROVINCE_ORDER: Dealer["province"][] = ["Punjab", "Sindh", "KPK", "Balochistan", "AJK", "GB", "ICT"];
+
+const DEALER_TYPE_LABELS: Record<Dealer["dealer_type"], string> = {
+    sales: "Sales",
+    service: "Service",
+    both: "Sales and service",
+};
+const DEALER_TYPE_ORDER: Dealer["dealer_type"][] = ["sales", "service", "both"];
 
 export default function DealerDirectory({ dealers }: DealerDirectoryProps) {
     const hasGoogleMapsKey = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+    const mapFrame = useRef<HTMLDivElement>(null);
+    const [showMap, setShowMap] = useState(false);
+
+    useEffect(() => {
+        if (!mapFrame.current) return;
+        const observer = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            observer.disconnect();
+            setShowMap(true);
+        }, { rootMargin: "300px" });
+        observer.observe(mapFrame.current);
+        return () => observer.disconnect();
+    }, []);
+
     const [query, setQuery] = useState("");
     const [province, setProvince] = useState<string>("all");
     const [dealerType, setDealerType] = useState<string>("all");
+    const [city, setCity] = useState<string>("all");
 
-    const filtered = useMemo(() => {
+    const provinces = useMemo(() => PROVINCE_ORDER.filter((p) => dealers.some((d) => d.province === p)), [dealers]);
+    const types = useMemo(() => DEALER_TYPE_ORDER.filter((t) => dealers.some((d) => d.dealer_type === t)), [dealers]);
+
+    // Everything except the city filter, so the city chips keep their counts while one is selected.
+    const beforeCity = useMemo(() => {
         const q = query.trim().toLowerCase();
         return dealers.filter((d) => {
             if (province !== "all" && d.province !== province) return false;
             if (dealerType !== "all" && d.dealer_type !== dealerType) return false;
             if (!q) return true;
-            return (
-                d.name.toLowerCase().includes(q) ||
-                d.city.toLowerCase().includes(q) ||
-                d.province.toLowerCase().includes(q)
-            );
+            return d.name.toLowerCase().includes(q) || d.city.toLowerCase().includes(q) || d.province.toLowerCase().includes(q);
         });
     }, [dealers, province, dealerType, query]);
 
     const cityStats = useMemo(() => {
         const counts = new Map<string, number>();
-        for (const dealer of filtered) {
-            counts.set(dealer.city, (counts.get(dealer.city) ?? 0) + 1);
-        }
+        for (const dealer of beforeCity) counts.set(dealer.city, (counts.get(dealer.city) ?? 0) + 1);
         return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-    }, [filtered]);
+    }, [beforeCity]);
 
-    const mappableDealers = useMemo(
-        () => filtered.filter((d) => d.lat != null && d.lng != null),
-        [filtered]
+    const activeCity = city !== "all" && cityStats.some(([name]) => name === city) ? city : "all";
+    const filtered = useMemo(
+        () => (activeCity === "all" ? beforeCity : beforeCity.filter((d) => d.city === activeCity)),
+        [beforeCity, activeCity]
     );
+
+    const mappableDealers = useMemo(() => filtered.filter((d) => d.lat != null && d.lng != null), [filtered]);
 
     const mapCenter: [number, number] = useMemo(() => {
         if (mappableDealers.length === 0) return [30.3753, 69.3451];
@@ -63,151 +82,135 @@ export default function DealerDirectory({ dealers }: DealerDirectoryProps) {
     }, [mappableDealers]);
 
     return (
-        <section className="py-12">
+        <section className="section-sm pt-5 md:pt-8">
             <div className="container">
-                <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-8 items-start">
-                    <aside className="space-y-4 lg:sticky lg:top-24">
-                        <div className="bg-card border rounded-xl p-5">
-                            <h2 className="font-display font-bold text-xl text-foreground mb-4">Search Dealers</h2>
-                            <div className="relative mb-3">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                                <input
-                                    type="text"
-                                    placeholder="City, dealer name..."
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                    className="w-full pl-10 pr-3 py-2.5 border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                                />
-                            </div>
-                            <select
-                                value={province}
-                                onChange={(e) => setProvince(e.target.value)}
-                                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                            >
-                                <option value="all">All Provinces</option>
-                                {PROVINCES.map((p) => (
-                                    <option key={p} value={p}>{p}</option>
-                                ))}
-                            </select>
-
-                            <select
-                                value={dealerType}
-                                onChange={(e) => setDealerType(e.target.value)}
-                                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm mt-3"
-                            >
-                                <option value="all">All Dealer Types</option>
-                                <option value="sales">Sales</option>
-                                <option value="service">Service</option>
-                                <option value="both">Sales + Service</option>
-                            </select>
+                <div className="grid grid-cols-1 gap-3 min-[24.375rem]:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr] md:gap-4">
+                    <div className="min-[24.375rem]:col-span-2 md:col-span-1">
+                        <label htmlFor="dealer-search" className="field-label">Search dealers</label>
+                        <div className="relative">
+                            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <input
+                                id="dealer-search"
+                                type="search"
+                                placeholder="City or dealer name"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                className="field pl-10"
+                            />
                         </div>
-
-                        <div className="bg-card border rounded-xl p-5">
-                            <h3 className="font-display font-bold text-lg text-foreground mb-3">Cities</h3>
-                            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                                {cityStats.map(([city, count]) => (
-                                    <div key={city} className="flex items-center justify-between text-sm">
-                                        <span className="text-foreground">{city}</span>
-                                        <span className="text-muted-foreground">{count}</span>
-                                    </div>
-                                ))}
-                                {cityStats.length === 0 && (
-                                    <p className="text-sm text-muted-foreground">No dealers match your filters.</p>
-                                )}
-                            </div>
-                        </div>
-                    </aside>
-
+                    </div>
                     <div>
-                        <div className="mb-5 rounded-xl border overflow-hidden bg-card">
-                            <div className="px-4 py-3 border-b">
-                                <h2 className="font-display font-bold text-foreground">Dealer Map</h2>
-                            </div>
-                            <div className="h-[320px]">
-                                {hasGoogleMapsKey ? (
-                                    <DealerGoogleMap mapCenter={mapCenter} dealers={mappableDealers} />
-                                ) : (
-                                    <DealerLeafletMap mapCenter={mapCenter} dealers={mappableDealers} />
-                                )}
-                            </div>
-                        </div>
+                        <label htmlFor="dealer-province" className="field-label">Province</label>
+                        <select id="dealer-province" value={province} onChange={(e) => setProvince(e.target.value)} className="field pl-2 text-sm sm:pl-4">
+                            <option value="all">All provinces</option>
+                            {provinces.map((p) => (
+                                <option key={p} value={p}>{p}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div>
+                        <label htmlFor="dealer-type" className="field-label">Dealer type</label>
+                        <select id="dealer-type" value={dealerType} onChange={(e) => setDealerType(e.target.value)} className="field pl-2 text-sm sm:pl-4">
+                            <option value="all">All dealer types</option>
+                            {types.map((t) => (
+                                <option key={t} value={t}>{DEALER_TYPE_LABELS[t]}</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
 
-                        <div className="mb-4 text-sm text-muted-foreground">
-                            {filtered.length} dealer{filtered.length !== 1 ? "s" : ""} found
-                        </div>
+                {cityStats.length > 0 && (
+                    <div role="group" aria-label="Filter by city" className="mt-4 flex flex-wrap gap-2">
+                        <button type="button" className="chip min-h-11 gap-1 px-2 sm:gap-2 sm:px-3" aria-pressed={activeCity === "all"} onClick={() => setCity("all")}>
+                            All cities
+                        </button>
+                        {cityStats.map(([name, count]) => (
+                            <button key={name} type="button" className="chip min-h-11 gap-1 px-2 sm:gap-2 sm:px-3" aria-pressed={activeCity === name} onClick={() => setCity(name)}>
+                                {name}
+                                <span className="font-normal opacity-80">{count}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
 
+                <p className="mt-4 text-sm font-semibold text-muted-foreground" aria-live="polite">
+                    {filtered.length} dealer{filtered.length !== 1 ? "s" : ""} found
+                </p>
+
+                <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-[1.05fr_1fr] lg:gap-8 lg:items-start">
+                    <div>
                         {filtered.length === 0 ? (
-                            <div className="bg-card border rounded-xl p-10 text-center">
-                                <p className="text-muted-foreground">No dealers found for current filters.</p>
-                            </div>
+                            <div className="panel p-6 text-center text-muted-foreground">No dealers found for current filters.</div>
                         ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <ul className="divide-y divide-border border-y border-border">
                                 {filtered.map((dealer) => {
-                                    const mapsQuery = `${dealer.name}, ${dealer.address}`;
                                     const mapsUrl =
                                         dealer.google_maps_url ||
-                                        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
-
+                                        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${dealer.name}, ${dealer.address}`)}`;
                                     return (
-                                        <article key={dealer.id} className="bg-card border rounded-xl p-5 hover:shadow-md transition-shadow">
-                                            <div className="flex items-start justify-between gap-3 mb-3">
-                                                <div>
-                                                    <h3 className="font-display font-bold text-lg text-foreground">{dealer.name}</h3>
-                                                    <p className="text-sm text-muted-foreground">{dealer.city}, {dealer.province}</p>
+                                        <li key={dealer.id}>
+                                            <article className="pt-4 pb-2">
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <div>
+                                                        <h2 className="display title-md">
+                                                            <Link href={`/find-dealer/${dealer.id}`} prefetch={false} className="hover:text-primary">
+                                                                {dealer.name}
+                                                            </Link>
+                                                        </h2>
+                                                        <p className="mt-1 text-sm font-semibold text-primary">{dealer.city}, {dealer.province}</p>
+                                                    </div>
+                                                    <span className="tag">{DEALER_TYPE_LABELS[dealer.dealer_type] ?? dealer.dealer_type}</span>
                                                 </div>
-                                                <span className="text-[11px] px-2 py-1 rounded-full bg-primary/10 text-primary uppercase font-semibold tracking-wide">
-                                                    {dealer.dealer_type}
-                                                </span>
-                                            </div>
 
-                                            <div className="space-y-2.5 text-sm">
-                                                <p className="text-muted-foreground flex items-start gap-2">
-                                                    <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                                                <p className="mt-2 flex items-start gap-2 text-[0.9375rem] text-muted-foreground">
+                                                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                                                     <span>{dealer.address}</span>
                                                 </p>
-                                                <a href={`tel:${dealer.phone.replace(/[^+\d]/g, "")}`} className="text-foreground flex items-center gap-2 hover:text-primary transition-colors">
-                                                    <Phone className="w-4 h-4 text-primary" />
-                                                    {dealer.phone}
-                                                </a>
-                                                {dealer.whatsapp && (
-                                                    <a
-                                                        href={`https://wa.me/${dealer.whatsapp.replace(/[^\d]/g, "")}`}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-foreground flex items-center gap-2 hover:text-primary transition-colors"
-                                                    >
-                                                        <MessageCircle className="w-4 h-4 text-primary" />
-                                                        {dealer.whatsapp}
-                                                    </a>
-                                                )}
-                                            </div>
+                                                <p className="mt-1 text-sm text-muted-foreground">
+                                                    {dealer.brands?.length ? dealer.brands.map((brand) => BRAND_LABELS[brand] ?? brand).join(", ") : "All brands"}
+                                                </p>
 
-                                            <div className="mt-4 pt-4 border-t flex items-center justify-between gap-3">
-                                                <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                                                    {dealer.brands?.length ? dealer.brands.join(", ") : "All Brands"}
-                                                </span>
-                                                <div className="flex items-center gap-3">
-                                                    <Link href={`/find-dealer/${dealer.id}`}
-                                                        className="text-sm font-medium text-primary hover:text-kama-blue-dark transition-colors"
-                                                     prefetch={false}>
-                                                        View Details
-                                                    </Link>
-                                                    <a
-                                                        href={mapsUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-kama-blue-dark transition-colors"
-                                                    >
-                                                        Open Map
-                                                        <ExternalLink className="w-4 h-4" />
+                                                <div className="mt-2 grid grid-cols-2 items-center gap-x-3 text-[0.9375rem] sm:flex sm:flex-wrap sm:gap-x-4">
+                                                    <a href={`tel:${dealer.phone.replace(/[^+\d]/g, "")}`} className="link inline-flex min-h-11 items-center gap-2">
+                                                        <Phone className="h-4 w-4" aria-hidden="true" />
+                                                        {dealer.phone}
                                                     </a>
+                                                    {dealer.whatsapp && (
+                                                        <a
+                                                            href={`https://wa.me/${dealer.whatsapp.replace(/[^\d]/g, "")}`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="link inline-flex min-h-11 items-center gap-2"
+                                                        >
+                                                            <WhatsApp className="h-4 w-4" aria-hidden="true" />
+                                                            WhatsApp
+                                                        </a>
+                                                    )}
+                                                    <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-2">
+                                                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                                                        Directions
+                                                    </a>
+                                                    <Link href={`/find-dealer/${dealer.id}`} prefetch={false} className="link inline-flex min-h-11 items-center gap-1.5">
+                                                        View details
+                                                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                                    </Link>
                                                 </div>
-                                            </div>
-                                        </article>
+                                            </article>
+                                        </li>
                                     );
                                 })}
-                            </div>
+                            </ul>
                         )}
+                    </div>
+
+                    <div className="overflow-hidden rounded-[8px] border border-border lg:sticky lg:top-24">
+                        <div ref={mapFrame} className="h-72 lg:h-[clamp(18rem,calc(100vh-8rem),34rem)]">
+                            {!showMap ? <MapLoading /> : hasGoogleMapsKey ? (
+                                <DealerGoogleMap mapCenter={mapCenter} dealers={mappableDealers} />
+                            ) : (
+                                <DealerLeafletMap mapCenter={mapCenter} dealers={mappableDealers} />
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
