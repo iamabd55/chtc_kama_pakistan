@@ -219,6 +219,10 @@ export default function HeroSlidesManager({
 
     return (
         <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+                Title, subtitle, button text and button link appear as a caption on that slide on the home page. Leave them empty for an image only slide.
+            </p>
+
             {/* Existing slides */}
             {slides.length > 0 && (
                 <div className="space-y-3">
@@ -321,7 +325,7 @@ export default function HeroSlidesManager({
                                         className="h-8 text-xs bg-muted border-border"
                                     />
                                     <Input
-                                        placeholder="CTA Text (optional)"
+                                        placeholder="Button text (optional)"
                                         value={slide.ctaText}
                                         onChange={(e) =>
                                             updateSlideField(
@@ -333,7 +337,7 @@ export default function HeroSlidesManager({
                                         className="h-8 text-xs bg-muted border-border"
                                     />
                                     <Input
-                                        placeholder="CTA Link (optional)"
+                                        placeholder="Button link, e.g. /products (optional)"
                                         value={slide.ctaLink}
                                         onChange={(e) =>
                                             updateSlideField(
