@@ -13,7 +13,8 @@ html[data-admin-theme] {
   --border: 240 10% 91%; --input: var(--border); --ring: var(--primary);
   --font-display: 'General Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
-  zoom: 1; color-scheme: light;
+  --destructive: 0 84% 60%; --radius: 0.375rem;
+  color-scheme: light;
 }
 html[data-admin-theme="dark"] {
   --background: 240 15% 5%; --foreground: 240 5% 96%; --card: 240 12% 8%;
@@ -24,6 +25,8 @@ html[data-admin-theme="dark"] {
 }
 html[data-admin-theme] body {background:hsl(var(--background));color:hsl(var(--foreground));font-family:var(--font-dm-sans),system-ui,sans-serif}
 html[data-admin-theme] :is(h1,h2,h3,.font-display) {font-family:var(--font-display);letter-spacing:-.035em}
+html[data-admin-theme] :is(h1,h2,h3,h4,h5,h6) {text-wrap:wrap}
+html[data-admin-theme] {scrollbar-width:thin}
 html[data-admin-theme] :focus-visible {outline:none;box-shadow:0 0 0 3px var(--primary-ring)}
 html[data-admin-theme] :is(input:not([type=checkbox]),textarea,select) {border-radius:6px}
 html[data-admin-theme] :is(input:not([type=checkbox]),textarea,select):focus {border-color:hsl(var(--primary));box-shadow:0 0 0 3px var(--primary-ring);outline:none}
