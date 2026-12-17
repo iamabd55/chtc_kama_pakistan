@@ -1,5 +1,6 @@
 "use client";
 
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import DataTable from "@/components/admin/DataTable";
@@ -111,6 +112,7 @@ export default function AdminTestimonialsPage() {
             return;
         }
 
+        await revalidateSitePages();
         toast({ title: editing.id ? "Testimonial updated" : "Testimonial added" });
         setOpen(false);
         fetchData();
@@ -127,6 +129,7 @@ export default function AdminTestimonialsPage() {
             return;
         }
 
+        await revalidateSitePages();
         toast({ title: status === "approved" ? "Testimonial approved" : "Testimonial rejected" });
         fetchData();
     };
@@ -138,6 +141,7 @@ export default function AdminTestimonialsPage() {
             toast({ title: "Error", description: error.message, variant: "destructive" });
             return;
         }
+        await revalidateSitePages();
         toast({ title: "Testimonial deleted" });
         fetchData();
     };
