@@ -1,4 +1,7 @@
 import "./admin.css";
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -29,7 +32,11 @@ export default function AdminAreaLayout({
                     __html: `(function(){try{var t=localStorage.getItem('admin-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-admin-theme',t);}}catch(e){}})();`,
                 }}
             />
-            {children}
+            <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                {children}
+            </TooltipProvider>
         </>
     );
 }
