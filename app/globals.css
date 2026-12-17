@@ -11,10 +11,9 @@
 
 @theme {
   /* ── Fonts ── */
-  --font-display: var(--font-rajdhani), sans-serif;
-  --font-heading: var(--font-poppins), sans-serif;
-  --font-body: var(--font-dm-sans), sans-serif;
-  --font-kama: var(--font-rajdhani), sans-serif;
+  --font-display: var(--font-albert), system-ui, sans-serif;
+  --font-heading: var(--font-albert), system-ui, sans-serif;
+  --font-body: var(--font-albert), system-ui, sans-serif;
 
   /* ── Semantic Colors (resolved via CSS custom properties in :root) ── */
   --color-border: hsl(var(--border));
@@ -48,9 +47,12 @@
   --color-kama-blue: hsl(var(--kama-blue));
   --color-kama-blue-dark: hsl(var(--kama-blue-dark));
   --color-kama-blue-light: hsl(var(--kama-blue-light));
+  --color-night: hsl(214 76% 14%);
   --color-kama-gold: hsl(var(--kama-gold));
+  --color-kama-gold-dark: hsl(var(--kama-gold-dark));
   --color-kama-gold-light: hsl(var(--kama-gold-light));
-  --color-kama-navy: hsl(var(--kama-navy));
+  --color-ink: hsl(var(--ink));
+  --color-tint: hsl(var(--tint));
 
   /* ── Sidebar colors ── */
   --color-sidebar: hsl(var(--sidebar-background));
@@ -119,48 +121,60 @@
 /* ── Container utility (replaces theme.container config) ── */
 @utility container {
   margin-inline: auto;
-  padding-inline: 2rem;
-  max-width: 1400px;
+  padding-inline: 1.25rem;
+  max-width: 1280px;
+
+  @media (min-width: 768px) {
+    padding-inline: 2rem;
+  }
 }
 
+/*
+ * Public palette: blue, black and white, with gold as the only accent.
+ * Values are sampled from the logos: wordmark blue #1466C4, Kama blue #094E9F,
+ * Kinwin gold #AE702C. The admin panel overrides these in app/admin/admin.css.
+ */
 @layer base {
   :root {
+    --ink: 220 23% 5%;
+    --tint: 213 65% 96%;
+
     --background: 0 0% 100%;
-    --foreground: 210 20% 10%;
+    --foreground: var(--ink);
 
     --card: 0 0% 100%;
-    --card-foreground: 210 20% 10%;
+    --card-foreground: var(--ink);
 
     --popover: 0 0% 100%;
-    --popover-foreground: 210 20% 10%;
+    --popover-foreground: var(--ink);
 
-    --primary: 211 97% 41%;
+    --primary: 212 81% 42%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 211 97% 41%;
+    --secondary: 213 65% 96%;
+    --secondary-foreground: 212 89% 33%;
 
-    --muted: 210 20% 96%;
-    --muted-foreground: 210 10% 45%;
+    --muted: 213 65% 96%;
+    --muted-foreground: 220 10% 30%;
 
-    --accent: 27 63% 43%;
+    --accent: 31 60% 43%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 210 20% 90%;
-    --input: 210 20% 90%;
-    --ring: 211 97% 41%;
+    --border: 213 30% 87%;
+    --input: 213 22% 62%;
+    --ring: 212 81% 42%;
 
     --radius: 0.375rem;
 
-    --kama-blue: 211 97% 41%;
-    --kama-blue-dark: 211 97% 41%;
-    --kama-blue-light: 211 60% 92%;
-    --kama-gold: 27 63% 43%;
-    --kama-gold-light: 27 63% 90%;
-    --kama-navy: 215 50% 12%;
+    --kama-blue: 212 81% 42%;
+    --kama-blue-dark: 212 89% 33%;
+    --kama-blue-light: 213 65% 92%;
+    --kama-gold: 31 60% 43%;
+    --kama-gold-dark: 30 64% 35%;
+    --kama-gold-light: 33 60% 92%;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -171,11 +185,13 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
+  }
+
+  html {
+    scrollbar-color: hsl(var(--kama-blue)) hsl(var(--tint));
   }
 
   body {
@@ -189,168 +205,387 @@
   h5,
   h6 {
     @apply font-display;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: hsl(var(--kama-blue));
+    color: #fff;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  /* One scale for every page: hero, page title, section, card, label. */
+  .title-hero {
+    /* On phones it follows the screen, so the longer line just fills the width. */
+    font-size: clamp(1.875rem, 9.6vw, 3.5rem);
+    letter-spacing: -0.035em;
+    line-height: 1.06;
+
+    @media (min-width: 1024px) {
+      font-size: clamp(3.25rem, 1rem + 4.1vw, 5rem);
+    }
+  }
+
+  .title-xl {
+    font-size: clamp(2.125rem, 1.75rem + 1.6vw, 3.25rem);
+  }
+
+  .title-lg {
+    font-size: clamp(1.75rem, 1.55rem + 0.95vw, 2.5rem);
+  }
+
+  .title-md {
+    font-size: clamp(1.3125rem, 1.25rem + 0.3vw, 1.5rem);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .title-sm {
+    font-size: 1.0625rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+
+  .lede {
+    @apply text-muted-foreground text-pretty;
+    font-size: clamp(1.0625rem, 1.02rem + 0.15vw, 1.1563rem);
+    line-height: 1.55;
+  }
+
+  .section {
+    padding-block: clamp(3rem, 2.3rem + 2.6vw, 5.5rem);
+  }
+
+  .section-sm {
+    padding-block: clamp(2.25rem, 1.9rem + 1.3vw, 3.5rem);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-5 text-center font-display text-[0.9375rem];
+    min-height: 2.75rem;
+    padding-block: 0.5rem;
+    font-weight: 600;
+    border-radius: 4px;
+    border: 1.5px solid transparent;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 140ms ease;
+  }
+
+  .btn:active {
+    transform: scale(0.98);
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    transition: transform 200ms ease;
+  }
+
+  .btn-primary {
+    background: hsl(var(--kama-blue));
+    color: #fff;
+  }
+
+  .btn-outline {
+    border-color: hsl(var(--ink));
+    color: hsl(var(--ink));
+  }
+
+  .btn-white {
+    background: #fff;
+    color: hsl(var(--ink));
+  }
+
+  .btn-outline-white {
+    border-color: rgb(255 255 255 / 0.6);
+    color: #fff;
+  }
+
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) {
+      background: hsl(var(--kama-blue-dark));
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: hsl(var(--ink));
+      color: #fff;
+    }
+
+    .btn-white:hover {
+      background: hsl(var(--kama-blue-light));
+    }
+
+    .btn-outline-white:hover {
+      background: #fff;
+      color: hsl(var(--ink));
+    }
+
+    .btn:hover .btn-arrow {
+      transform: translateX(3px);
+    }
+  }
+
+  /* Second tone of the two-tone icons. */
+  .icon-duo [opacity] {
+    fill: hsl(var(--kama-gold));
+    opacity: 0.55;
+  }
+
+  .link {
+    @apply font-semibold text-primary underline decoration-primary/30 underline-offset-4 transition-colors;
+  }
+
+  .link:hover {
+    @apply text-kama-blue-dark decoration-current;
+  }
+
+  .field {
+    @apply w-full border border-input bg-white px-4 text-base text-foreground placeholder:text-muted-foreground/75 md:text-[0.9375rem];
+    min-height: 2.75rem;
+    padding-block: 0.5625rem;
+    border-radius: 4px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: hsl(var(--kama-blue));
+    box-shadow: 0 0 0 3px hsl(var(--kama-blue) / 0.18);
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold text-foreground;
+  }
+
+  select.field {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%230a0c10' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.875rem center;
+    background-repeat: no-repeat;
+  }
+
+  .panel {
+    @apply border border-border bg-white;
+    border-radius: 8px;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-2 border border-border bg-white px-4 text-sm font-semibold text-foreground transition-colors;
+    min-height: 2.5rem;
+    border-radius: 4px;
+  }
+
+  .chip:hover {
+    border-color: hsl(var(--kama-blue));
+  }
+
+  .chip[aria-pressed="true"] {
+    background: hsl(var(--kama-blue));
+    border-color: hsl(var(--kama-blue));
+    color: #fff;
+  }
+
+  .tag {
+    @apply inline-flex items-center px-2.5 py-1 text-xs font-semibold;
+    border-radius: 3px;
+    background: hsl(var(--kama-blue-light));
+    color: hsl(var(--kama-blue-dark));
+  }
+
+  .tag-gold {
+    background: hsl(var(--kama-gold-dark));
+    color: #fff;
+  }
+
+  .skeleton {
+    background: hsl(var(--kama-blue-light));
+    border-radius: 4px;
+    animation: skeleton-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
   }
 }
 
 @layer utilities {
-  .hero-headline-clean {
-    letter-spacing: -0.03em;
-    text-shadow: 0 10px 30px rgba(2, 6, 23, 0.5);
+  .no-scrollbar {
+    scrollbar-width: none;
   }
 
-  @keyframes wordmark-shift {
-    0% {
-      background-position: 0% 50%;
-    }
-
-    100% {
-      background-position: 200% 50%;
-    }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
-  .wordmark-aurora {
-    background: linear-gradient(112deg,
-        hsl(211 99% 32%) 0%,
-        hsl(211 96% 42%) 24%,
-        hsl(205 96% 63%) 46%,
-        hsl(0 0% 100%) 56%,
-        hsl(31 92% 62%) 78%,
-        hsl(211 99% 32%) 100%);
-    background-size: 260% 100%;
-    animation: wordmark-shift 6.5s ease-in-out infinite alternate;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    -webkit-text-stroke: 0.6px rgba(255, 255, 255, 0.22);
-    filter: saturate(1.2) contrast(1.08);
-    text-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.4),
-      0 10px 24px rgba(15, 23, 42, 0.38),
-      0 0 26px rgba(56, 189, 248, 0.2);
-  }
-
-  @media (max-width: 640px) {
-    .wordmark-aurora {
-      background: none;
-      animation: none;
-      -webkit-text-fill-color: hsl(205 96% 68%);
-      color: hsl(205 96% 68%);
-      -webkit-text-stroke: 0;
-      filter: none;
-      text-shadow: 0 6px 14px rgba(2, 6, 23, 0.38);
-    }
-  }
-
-  .text-gradient-gold {
-    background: linear-gradient(135deg, hsl(27 63% 43%), hsl(35 80% 55%));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .bg-kama-gradient {
-    background: #0364ce;
-  }
-
-  .bg-kama-gradient-gold {
-    background: linear-gradient(135deg, hsl(27 63% 43%), hsl(35 70% 50%));
+  /*
+   * Hidden until GSAP takes over, so the hero never flashes before its entrance.
+   * If scripts fail to load, the animation below reveals it anyway.
+   */
+  .gsap-hide {
+    visibility: hidden;
+    animation: gsap-failsafe 0s linear 2.5s forwards;
   }
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 5px;
-}
-
-::-webkit-scrollbar-button {
-  display: none;
-}
-
-::-webkit-scrollbar-track {
-  background: hsl(210 20% 96%);
-}
-
-::-webkit-scrollbar-thumb {
-  background: #0364ce;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #0364ce;
-}
-
-/* Firefox */
-html {
-  position: relative;
-  font-size: 100%;
-  scrollbar-width: thin;
-  scrollbar-color: #0364ce hsl(210 20% 96%);
-}
-
-@media (min-width: 1024px) {
-  html {
-    /* Match 90% browser zoom at normal 100% zoom on Chromium browsers. */
-    zoom: 0.9;
+@keyframes gsap-failsafe {
+  to {
+    visibility: visible;
   }
 }
 
-/* Firefox does not support CSS zoom; emulate with transform on desktop. */
-@supports not (zoom: 1) {
+/* Home hero: entrance, change of photo, and the line that times each slide. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-rise {
+    animation: hero-rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .hero-fade {
+    animation: hero-fade 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .hero-settle {
+    animation: hero-settle 7500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* A wide, soft edge travels across and leaves the new photo behind it. */
+  .hero-reveal {
+    mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
+    mask-size: 300% 100%;
+    animation: hero-reveal 1500ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+
+  .hero-progress {
+    animation: hero-progress 6500ms linear both;
+  }
+}
+
+/*
+ * The tints multiply: the photo keeps its detail and takes on the blue, instead of greying under a dark veil.
+ * White leaves it untouched, so the vehicle's side stays as it was shot.
+ */
+.hero-tint {
+  mix-blend-mode: multiply;
+  background: linear-gradient(to bottom, hsl(213 72% 38%), hsl(213 60% 72%) 6.8rem, #fff 13rem);
+
   @media (min-width: 1024px) {
-    body {
-      transform: scale(0.9);
-      transform-origin: top left;
-      width: 111.111111%;
-    }
+    background:
+      linear-gradient(to bottom, hsl(213 72% 38%), hsl(213 60% 72%) 6.8rem, #fff 13rem) no-repeat,
+      linear-gradient(to top, hsl(214 76% 22%), hsl(214 70% 34%) 4.25rem, #fff 12rem) no-repeat,
+      linear-gradient(to right, hsl(214 78% 27%), hsl(213 74% 34%) 28%, #fff 60%);
+    background-blend-mode: multiply;
   }
 }
 
-@media (max-width: 768px) {
-  .hero-mobile-section {
-    min-height: 100svh;
+@keyframes hero-rise {
+  from {
+    transform: translateY(112%);
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-settle {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes hero-reveal {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The slanted cuts of the Kama mark: stripes sliding in behind page headers. */
+.stripes span {
+  position: absolute;
+  top: -10%;
+  height: 120%;
+  transform: skewX(-32deg);
+  animation: stripe-in 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes stripe-in {
+  from {
+    transform: translateX(60%) skewX(-32deg);
+    opacity: 0;
+  }
+}
+
+.page-title-in {
+  animation: title-in 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes title-in {
+  from {
+    transform: translateY(0.35em);
+    opacity: 0;
+  }
+}
+
+/* Logos fade out at the edges of the strip instead of being cut off. */
+.logo-strip {
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stripes span,
+  .page-title-in,
+  .skeleton {
+    animation: none;
   }
 
-  .hero-mobile-image {
-    object-position: 60% 50% !important;
+  /* Standing still, the strip shows each logo once and wraps. */
+  .logo-strip {
+    mask-image: none;
   }
 
-  .hero-mobile-content {
-    padding-left: 20px;
-    padding-right: 20px;
+  .logo-set {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    row-gap: 0.75rem;
+    padding-left: 1.25rem;
   }
 
-  .hero-mobile-headline {
-    font-size: clamp(2rem, 8vw, 3.5rem) !important;
+  .logo-set[aria-hidden] {
+    display: none;
   }
+}
 
-  .hero-mobile-cta {
-    gap: 12px;
-  }
-
-  .hero-mobile-cta-btn {
-    width: 100%;
-    max-width: 320px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .hero-mobile-stats {
-    flex-wrap: nowrap;
-    justify-content: center;
-    gap: 8px;
-  }
-
-  .hero-mobile-stat-pill {
-    padding: 6px 10px;
-    gap: 6px;
-    white-space: nowrap;
-  }
-
-  .hero-mobile-stat-value {
-    font-size: 1.125rem;
-  }
-
-  .hero-mobile-stat-label {
-    font-size: 0.58rem;
-    letter-spacing: 0.1em;
+@media print {
+  .gsap-hide {
+    visibility: visible;
   }
 }
