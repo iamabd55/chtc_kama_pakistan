@@ -36,14 +36,12 @@ export async function fetchApprovedTestimonials(
     }
 
     if (!primary.error.message.toLowerCase().includes("display_order")) {
-        console.error("[testimonials] fetch error:", primary.error);
-        return [];
+        throw primary.error;
     }
 
     const fallback = await buildQuery(false);
     if (fallback.error) {
-        console.error("[testimonials] fetch fallback error:", fallback.error);
-        return [];
+        throw fallback.error;
     }
 
     return (fallback.data as Testimonial[]) || [];
