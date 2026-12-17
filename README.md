@@ -96,7 +96,29 @@ npm run dev
 
 ### Database Migration
 
-Editable page content needs one extra table. In the Supabase dashboard, open **SQL Editor**, paste in [`supabase/migrations/20261217_site_content.sql`](supabase/migrations/20261217_site_content.sql) and run it. It is safe to run more than once. Until then the site shows its built-in text and `/admin/content` cannot save.
+Editable page content needs one extra table. In the Supabase dashboard, open **SQL Editor**, paste in the SQL below and run it. It is safe to run more than once. Until then the site shows its built-in text and `/admin/content` cannot save.
+
+```sql
+create table if not exists public.site_content (
+    key text primary key,
+    value jsonb not null,
+    updated_at timestamptz not null default now()
+);
+
+alter table public.site_content enable row level security;
+
+drop policy if exists "Public can read site content" on public.site_content;
+create policy "Public can read site content"
+    on public.site_content
+    for select
+    to anon, authenticated
+    using (true);
+
+grant select on public.site_content to anon, authenticated;
+grant all on public.site_content to service_role;
+```
+
+There is no insert, update or delete policy on purpose: writes go through `/api/admin/content`, which checks the admin profile and uses the service role.
 
 | App | Local URL |
 |---|---|
@@ -180,8 +202,6 @@ chtc_kama_pakistan/
 │       ├── notifications/       # Resend email templates
 │       ├── validation/          # Input & phone normalization/validation
 │       └── __tests__/           # Unit tests
-├── supabase/migrations/         # SQL to run in the Supabase dashboard
-├── scripts/                     # One-off maintenance scripts
 ├── next.config.ts
 └── package.json
 ```
