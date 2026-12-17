@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { adminDb } from "@/lib/supabase/adminClient";
 import { Save } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import HeroSlidesManager from "@/components/admin/HeroSlidesManager";
 import type { HeroSlide } from "@/components/admin/HeroSlidesManager";
 import type { SiteSettings } from "@/lib/supabase/types";
@@ -80,7 +81,10 @@ const AdminSettings = () => {
             .upsert({ id: 1, ...payload });
         if (error)
             toast({ title: "Error", description: error.message, variant: "destructive" });
-        else toast({ title: "Settings saved" });
+        else {
+            await revalidateSitePages();
+            toast({ title: "Settings saved" });
+        }
         setSaving(false);
     };
 
