@@ -6,7 +6,7 @@ import { findUnsafeLinkField, sanitizeDashesDeep } from "@/lib/validation/siteLi
 
 const MAX_BYTES = 200 * 1024;
 const MIGRATION_MESSAGE =
-    "The site_content table does not exist yet. Run supabase/migrations/20261217_site_content.sql in the Supabase SQL editor, then try again.";
+    "The site_content table does not exist yet. Create it as described in the README (Database Migration), then try again.";
 
 const isMissingTable = (error: { code?: string } | null) => error?.code === "PGRST205" || error?.code === "42P01";
 
