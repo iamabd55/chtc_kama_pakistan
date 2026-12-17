@@ -1,58 +1,137 @@
 "use client";
 
-import Link from "next/link";
+import { useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
-const watermarkLogo = "/images/al-nasir-logo-white.webp";
+import Link from "next/link";
+import { ArrowRight, Phone } from "@/components/site/icons";
+import { belowFold, DESKTOP_MOTION, MOBILE_MOTION } from "@/lib/motion";
+import { useSectionGSAP } from "@/hooks/useSectionGSAP";
+import type { SiteContent } from "@/lib/siteContent";
+import type { Dealer } from "@/lib/supabase/types";
+import { getStorageUrl } from "@/lib/supabase/storage";
 
-const CTASection = () => {
-  return (
-    <section className="relative overflow-hidden bg-[#0364CE] py-10 md:py-12">
-      <div className="container relative">
-        <div className="pointer-events-none absolute right-8 top-1/2 hidden h-[95px] w-[300px] -translate-y-1/2 md:block">
-          <Image
-            src={watermarkLogo}
-            alt=""
-            aria-hidden
-            fill
-            className="blur-[2px] opacity-[0.18] object-contain"
-            sizes="(max-width: 768px) 0px, 300px"
-            loading="lazy"
-          />
-        </div>
+interface CTASectionProps {
+    content: SiteContent["home"];
+    labels: SiteContent["global"];
+    dealers: Pick<Dealer, "id" | "name" | "city" | "phone">[];
+}
 
-        <h2
-          className="relative z-10 max-w-[760px] text-white [font-family:var(--font-poppins)] font-bold leading-[1.03] tracking-[-0.015em] text-[42px] sm:text-[52px] md:text-[57px]"
-        >
-          Ready to Drive your
-          <br />
-          <span className="text-white">Business </span>
-          <span className="align-baseline text-[#FFBB82] font-heading font-medium text-[62px] sm:text-[74px] md:text-[86px] leading-[0.8]">
-            Forward?
-          </span>
-        </h2>
+export default function CTASection({ content, labels, dealers }: CTASectionProps) {
+    const root = useRef<HTMLElement>(null);
 
-        <p className="relative z-10 mt-4 max-w-[563px] text-white font-body text-[20px] md:text-[22px] leading-[1.05]">
-          Get in touch with our sales team for personalized vehicle recommendations and competitive pricing.
-        </p>
+    const [failedImage, setFailedImage] = useState<string>();
+    const showVehicle = content.ctaImage && content.ctaImage !== failedImage;
 
-        <div className="relative z-10 mt-8 flex flex-wrap gap-4 md:gap-8">
-          <Link
-            href="/get-quote"
-            className="inline-flex h-[66px] min-w-[263px] items-center justify-center rounded-xl bg-[#FF8622] px-6 text-center text-[27px] leading-[0.92] text-white font-heading font-bold transition-all duration-300 hover:scale-[1.03] hover:opacity-90"
-          >
-            Request a quote
-          </Link>
-          <Link href="/find-dealer"
-            className="group inline-flex h-[66px] min-w-[263px] items-center justify-center gap-3 rounded-xl bg-black px-6 text-center text-[27px] leading-[0.92] text-white font-heading font-bold transition-all duration-300 hover:scale-[1.03] hover:opacity-90"
-           prefetch={false}>
-            Find a dealer
-            <ArrowRight className="h-[26px] w-[26px] stroke-[2.25]" />
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-};
+    useSectionGSAP(
+        ({ gsap, ScrollTrigger }) => {
+            gsap.matchMedia().add({ desktop: DESKTOP_MOTION, mobile: MOBILE_MOTION }, ({ conditions }) => {
+                const desktop = conditions?.desktop;
+                gsap.utils.toArray<HTMLElement>(".cta-dealer").forEach((dealer, index) => {
+                    if (!belowFold(dealer)) return;
+                    gsap.from(dealer, {
+                        opacity: 0.2,
+                        y: 26,
+                        duration: 0.65,
+                        delay: desktop ? (index % 3) * 0.12 : 0,
+                        ease: "power3.out",
+                        scrollTrigger: { trigger: dealer, start: "clamp(top 93%)", once: true },
+                    });
+                });
 
-export default CTASection;
+                const band = root.current?.querySelector(".cta-band");
+                if (!band) return;
+
+                // Measure the stationary band so refreshes during the drive use the same origin.
+                if (belowFold(band)) {
+                    gsap.fromTo(".cta-vehicle", {
+                        x: () => document.documentElement.clientWidth - band.getBoundingClientRect().left,
+                    }, {
+                        x: 0,
+                        ease: "none",
+                        scrollTrigger: {
+                            trigger: band,
+                            start: "top bottom",
+                            end: desktop ? "clamp(top 54%)" : "clamp(top 58%)",
+                            scrub: 0.3,
+                            invalidateOnRefresh: true,
+                        },
+                    });
+                }
+
+                const dashes = gsap.to(".cta-dashes", { x: 48, duration: 0.55, ease: "none", repeat: -1, paused: true });
+                const bob = gsap.to(".cta-body", { y: -1.5, duration: 0.55, ease: "sine.inOut", repeat: -1, yoyo: true, paused: true });
+                ScrollTrigger.create({
+                    trigger: root.current,
+                    start: "top bottom",
+                    end: "bottom top",
+                    onToggle: ({ isActive }) => {
+                        dashes.paused(!isActive);
+                        bob.paused(!isActive);
+                    },
+                });
+            });
+        },
+        { scope: root, dependencies: [showVehicle] }
+    );
+
+    return (
+        <section ref={root} className="relative overflow-hidden bg-kama-blue-dark text-white">
+            <div className="container section-sm relative">
+                <div className={`grid items-center gap-8 lg:gap-12 ${showVehicle ? "lg:grid-cols-[1fr_1.1fr]" : "max-w-3xl"}`}>
+                    <div>
+                        <h2 data-words className="display title-lg">{content.ctaTitle}</h2>
+                        <p className="lede mt-4 max-w-xl text-white">{content.ctaText}</p>
+                        <div className="mt-6 flex flex-wrap gap-3">
+                            <Link href="/get-quote" className="btn btn-white">
+                                {labels.quoteButtonLabel}
+                                <ArrowRight className="btn-arrow" aria-hidden="true" />
+                            </Link>
+                            <Link href="/find-dealer" prefetch={false} className="btn btn-outline-white">
+                                {labels.dealerButtonLabel}
+                            </Link>
+                        </div>
+                    </div>
+                    {showVehicle && (
+                        <div className="cta-band -mx-5 pt-1 md:-mx-8 lg:mx-0">
+                            <div className="cta-vehicle mx-auto w-[90%] max-w-[39rem] lg:w-full">
+                                <div className="cta-body relative aspect-[790/274]">
+                                    <Image
+                                        src={content.ctaImage.startsWith("/") ? content.ctaImage : getStorageUrl(content.ctaImage)}
+                                        alt=""
+                                        fill
+                                        sizes="(max-width: 700px) 90vw, (max-width: 1023px) 624px, 48vw"
+                                        loading="lazy"
+                                        className="object-contain object-bottom"
+                                        onError={() => setFailedImage(content.ctaImage)}
+                                    />
+                                </div>
+                            </div>
+                            <div aria-hidden="true" className="overflow-hidden border-t border-white/70 pt-2">
+                                <svg className="cta-dashes relative -left-[48px] h-0.5 w-[calc(100%+48px)]" focusable="false">
+                                    <line x2="100%" y1="1" y2="1" stroke="currentColor" strokeWidth="2" strokeDasharray="26 22" />
+                                </svg>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {dealers.length > 0 && (
+                    <ul className="mt-8 grid gap-x-8 border-t border-white/30 sm:grid-cols-2 lg:mt-10 lg:grid-cols-3">
+                        {dealers.map((dealer) => (
+                            <li key={dealer.id} className="cta-dealer border-b border-white/30 py-2 last:border-b-0 sm:border-b-0">
+                                <h3 className="display title-md">
+                                    <Link href={`/find-dealer/${dealer.id}`} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{dealer.city}</Link>
+                                </h3>
+                                <p className="text-[0.9375rem]">{dealer.name}</p>
+                                <a href={`tel:${dealer.phone.replace(/[^+\d]/g, "")}`} className="inline-flex min-h-11 items-center gap-2 font-semibold hover:underline">
+                                    <Phone className="h-4 w-4" aria-hidden="true" />
+                                    {dealer.phone}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        </section>
+    );
+}
