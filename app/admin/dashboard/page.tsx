@@ -1,5 +1,6 @@
 "use client";
 
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -219,6 +220,7 @@ const AdminDashboard = () => {
         if (error) {
             toast({ title: "Error", description: error.message, variant: "destructive" });
         } else {
+            await revalidateSitePages();
             toast({ title: "Banner updated", description: bannerEnabled ? "Banner is now live." : "Banner is now hidden." });
         }
         setBannerSaving(false);
