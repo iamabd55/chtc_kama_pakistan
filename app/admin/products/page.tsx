@@ -1,4 +1,5 @@
 "use client";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import Image from 'next/image';
 import { useEffect, useState, useRef } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
@@ -367,6 +368,7 @@ const AdminProducts = () => {
                 setSaveError(error.message);
                 toast({ title: "Error", description: error.message, variant: "destructive" });
             } else {
+                await revalidateSitePages();
                 if (previousSlug && previousSlug !== payload.slug) {
                     const storageError = await deleteProductStorage(adminDb, { slug: previousSlug });
                     if (storageError) {
@@ -390,6 +392,7 @@ const AdminProducts = () => {
                 setSaveError(error.message);
                 toast({ title: "Error", description: error.message, variant: "destructive" });
             } else {
+                await revalidateSitePages();
                 toast({ title: "Product created" });
                 resetUpload();
             }
@@ -426,6 +429,7 @@ const AdminProducts = () => {
         if (error)
             toast({ title: "Error", description: error.message, variant: "destructive" });
         else {
+            await revalidateSitePages();
             toast({ title: "Product deleted" });
             fetchData();
         }
@@ -475,6 +479,7 @@ const AdminProducts = () => {
             return;
         }
 
+        await revalidateSitePages();
         setProducts((prev) =>
             prev.map((item) =>
                 item.id === product.id ? { ...item, is_active: checked } : item
@@ -509,6 +514,7 @@ const AdminProducts = () => {
             return;
         }
 
+        await revalidateSitePages();
         toast({ title: "Selected products deleted" });
         setSelectedIds([]);
         fetchData();
@@ -527,6 +533,7 @@ const AdminProducts = () => {
             return;
         }
 
+        await revalidateSitePages();
         toast({ title: `Selected products marked as ${nextStatus ? "active" : "inactive"}` });
         setSelectedIds([]);
         fetchData();
@@ -578,6 +585,7 @@ const AdminProducts = () => {
         const { error } = await adminDb.from("products").delete().eq("id", product.id);
         if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
         else {
+            await revalidateSitePages();
             toast({ title: "Deleted" });
             fetchData();
         }
