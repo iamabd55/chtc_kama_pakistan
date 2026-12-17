@@ -1,145 +1,187 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { ChevronLeft, ChevronRight, X, Maximize2 } from "@/components/site/icons";
+import { LazyMotion, domAnimation, AnimatePresence, useReducedMotion } from "framer-motion";
+import * as m from "framer-motion/m";
 
 interface ProductGalleryProps {
     thumbnail: string;
     images: string[];
     name: string;
-    preserveMainImage?: boolean;
 }
 
-export default function ProductGallery({ thumbnail, images, name, preserveMainImage = false }: ProductGalleryProps) {
+export default function ProductGallery({ thumbnail, images, name }: ProductGalleryProps) {
+    const reduce = useReducedMotion();
     const allImages = useMemo(() => [thumbnail, ...images], [thumbnail, images]);
     const [activeIndex, setActiveIndex] = useState(0);
     const [lightbox, setLightbox] = useState(false);
+    const openerRef = useRef<HTMLButtonElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
 
-    const goTo = (idx: number) => {
-        setActiveIndex(((idx % allImages.length) + allImages.length) % allImages.length);
-    };
+    const goTo = useCallback(
+        (idx: number) => {
+            setActiveIndex(((idx % allImages.length) + allImages.length) % allImages.length);
+        },
+        [allImages.length]
+    );
+
+    const close = useCallback(() => {
+        setLightbox(false);
+        openerRef.current?.focus();
+    }, []);
+
+    useEffect(() => {
+        if (!lightbox) return;
+        closeRef.current?.focus();
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") close();
+            else if (e.key === "ArrowLeft") goTo(activeIndex - 1);
+            else if (e.key === "ArrowRight") goTo(activeIndex + 1);
+            else if (e.key === "Tab") {
+                // Only the close button and arrows are focusable; keep focus inside the dialog.
+                const nodes = document.querySelectorAll<HTMLElement>("[data-lightbox] button");
+                if (nodes.length === 0) return;
+                const first = nodes[0];
+                const last = nodes[nodes.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        };
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [lightbox, activeIndex, close, goTo]);
+
+    const dur = reduce ? 0 : 0.2;
 
     return (
-        <>
-            <div className="space-y-3">
-                {/* Main image */}
+        <LazyMotion features={domAnimation}>
+            <div className="space-y-2">
                 <button
+                    ref={openerRef}
+                    type="button"
                     onClick={() => setLightbox(true)}
-                    className="aspect-[16/10] bg-muted rounded-lg overflow-hidden relative border w-full cursor-zoom-in group"
+                    aria-label={`Open ${name} image ${activeIndex + 1} of ${allImages.length} full size`}
+                    className="group relative block aspect-[16/11] max-h-[24rem] w-full cursor-zoom-in overflow-hidden rounded-[8px] border border-border bg-white"
                 >
-                    <AnimatePresence mode="wait">
-                        <motion.div
+                    <AnimatePresence mode="wait" initial={false}>
+                        <m.div
                             key={activeIndex}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2 }}
+                            transition={{ duration: dur }}
                             className="absolute inset-0"
                         >
                             <Image
                                 src={allImages[activeIndex]}
-                                alt={`${name} - image ${activeIndex + 1}`}
+                                alt={`${name}, image ${activeIndex + 1}`}
                                 fill
-                                className={`${preserveMainImage && activeIndex === 0 ? "object-contain bg-black/5" : "object-cover group-hover:scale-[1.02]"} transition-transform duration-500`}
-                                sizes="(max-width: 1024px) 100vw, 60vw"
-                                priority={activeIndex === 0}
-                                loading={activeIndex === 0 ? "eager" : "lazy"}
+                                className="object-contain p-2"
+                                sizes="(max-width: 1023px) 92vw, 600px"
+                                fetchPriority={activeIndex === 0 ? "high" : undefined}
+                                preload={activeIndex === 0}
                             />
-                        </motion.div>
+                        </m.div>
                     </AnimatePresence>
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" />
+                    <span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-[4px] border border-border bg-white text-foreground" aria-hidden="true">
+                        <Maximize2 className="h-4 w-4" />
+                    </span>
                 </button>
 
-                {/* Thumbnails */}
                 {allImages.length > 1 && (
-                    <div className="flex gap-2 overflow-x-auto pb-1">
+                    <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Image thumbnails">
                         {allImages.map((img, i) => (
-                            <button
-                                key={i}
-                                onClick={() => setActiveIndex(i)}
-                                className={`relative shrink-0 w-20 h-20 rounded-md overflow-hidden border-2 transition-all duration-200 ${
-                                    i === activeIndex
-                                        ? "border-primary ring-2 ring-primary/20"
-                                        : "border-transparent opacity-60 hover:opacity-100"
-                                }`}
-                            >
-                                <Image src={img} alt={`${name} thumb ${i + 1}`} fill className="object-cover" sizes="80px"  loading="lazy" />
-                            </button>
+                            <li key={`${img}-${i}`} className="shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveIndex(i)}
+                                    aria-label={`Show image ${i + 1} of ${allImages.length}`}
+                                    aria-current={i === activeIndex}
+                                    className={`relative block h-16 w-20 overflow-hidden rounded-[4px] border-2 bg-white transition-colors ${
+                                        i === activeIndex ? "border-primary" : "border-border hover:border-primary"
+                                    }`}
+                                >
+                                    <Image src={img} alt="" fill className="object-contain p-1" sizes="80px" loading="lazy" />
+                                </button>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 )}
             </div>
 
-            {/* Lightbox */}
             <AnimatePresence>
                 {lightbox && (
-                    <motion.div
+                    <m.div
+                        data-lightbox
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`${name} image viewer`}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
-                        onClick={() => setLightbox(false)}
+                        transition={{ duration: dur }}
+                        className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/90"
+                        onClick={close}
                     >
-                        {/* Close */}
                         <button
-                            onClick={() => setLightbox(false)}
-                            className="absolute top-4 right-4 text-white/70 hover:text-white transition-colors z-10"
-                            aria-label="Close lightbox"
+                            ref={closeRef}
+                            type="button"
+                            onClick={close}
+                            className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-[4px] bg-white text-foreground"
+                            aria-label="Close image viewer"
                         >
-                            <X className="w-7 h-7" />
+                            <X className="h-5 w-5" aria-hidden="true" />
                         </button>
 
-                        {/* Nav arrows */}
                         {allImages.length > 1 && (
                             <>
                                 <button
+                                    type="button"
                                     onClick={(e) => { e.stopPropagation(); goTo(activeIndex - 1); }}
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors z-10"
+                                    className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[4px] bg-white text-foreground"
                                     aria-label="Previous image"
                                 >
-                                    <ChevronLeft className="w-5 h-5" />
+                                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={(e) => { e.stopPropagation(); goTo(activeIndex + 1); }}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors z-10"
+                                    className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[4px] bg-white text-foreground"
                                     aria-label="Next image"
                                 >
-                                    <ChevronRight className="w-5 h-5" />
+                                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
                                 </button>
                             </>
                         )}
 
-                        {/* Image */}
-                        <div className="relative w-[90vw] h-[80vh] max-w-5xl" onClick={(e) => e.stopPropagation()}>
-                            <AnimatePresence mode="wait">
-                                <motion.div
-                                    key={activeIndex}
-                                    initial={{ opacity: 0, scale: 0.95 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    exit={{ opacity: 0, scale: 0.95 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="absolute inset-0"
-                                >
-                                    <Image
-                                        src={allImages[activeIndex]}
-                                        alt={`${name} - image ${activeIndex + 1}`}
-                                        fill
-                                        className="object-contain"
-                                        sizes="90vw"
-                                     loading="lazy" />
-                                </motion.div>
-                            </AnimatePresence>
+                        <div className="relative h-[78vh] w-[calc(100vw-7rem)] max-w-5xl rounded-[8px] bg-white" onClick={(e) => e.stopPropagation()}>
+                            <Image
+                                src={allImages[activeIndex]}
+                                alt={`${name}, image ${activeIndex + 1}`}
+                                fill
+                                className="object-contain p-2"
+                                sizes="90vw"
+                            />
                         </div>
 
-                        {/* Counter */}
-                        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/60 text-sm font-medium">
+                        <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm font-semibold text-white" aria-live="polite">
                             {activeIndex + 1} / {allImages.length}
-                        </span>
-                    </motion.div>
+                        </p>
+                    </m.div>
                 )}
             </AnimatePresence>
-        </>
+        </LazyMotion>
     );
 }
