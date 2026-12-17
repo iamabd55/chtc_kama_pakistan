@@ -1,89 +1,74 @@
 import Link from "next/link";
-import { Briefcase, MapPin, CalendarDays, Users } from "lucide-react";
-import { createPublicServerClient } from "@/lib/supabase/publicServer";
+import { ArrowRight, Briefcase } from "@/components/site/icons";
+import PageHero from "@/components/site/PageHero";
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
+import { getCareers } from "@/lib/public-data";
 import type { CareerPost } from "@/lib/supabase/types";
+import { formatDeadline, isClosed } from "@/components/company/deadline";
 
 export const revalidate = 300;
 
 export default async function CareersPage() {
-    const supabase = createPublicServerClient();
-    const { data } = await supabase
-        .from("career_posts")
-        .select("*")
-        .eq("is_active", true)
-        .order("deadline", { ascending: true });
+    const [content, data] = await Promise.all([
+        getSiteContent("careers"),
+        getCareers(),
+    ]);
 
-    const jobs = (data ?? []) as CareerPost[];
+    const now = new Date();
+    const rows = ((data ?? []) as CareerPost[]).map((job) => ({ job, closed: isClosed(job.deadline, now) }));
+    // Open roles first, each group keeps the nearest-deadline order.
+    const jobs = [...rows.filter((row) => !row.closed), ...rows.filter((row) => row.closed)];
 
     return (
         <>
-            <section className="py-16 bg-kama-gradient">
-                <div className="container text-center">
-                    <h1 className="text-4xl md:text-5xl font-display font-bold text-primary-foreground mb-4">Careers</h1>
-                    <p className="text-primary-foreground/70 max-w-2xl mx-auto mb-3">
-                        Build your future with Al Nasir Motors Pakistan. We are always looking for passionate professionals in sales, after-sales,
-                        technical operations, and customer support.
-                    </p>
-                    <p className="font-display font-semibold text-[11px] uppercase tracking-[0.25em] text-white/40">
-                        Driven by Al Nasir Motors
-                    </p>
-                </div>
-            </section>
+            <PageHero title={content.title} text={content.text} />
 
-            <section className="py-20">
-                <div className="container max-w-4xl space-y-8">
+            <section className="section-sm">
+                <div className="container">
                     {jobs.length === 0 ? (
-                        <div className="bg-card border rounded-lg p-7 sm:p-8">
-                            <div className="flex items-start gap-4">
-                                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                                    <Briefcase className="w-6 h-6 text-primary" />
-                                </div>
-                                <div>
-                                    <h2 className="font-display font-bold text-2xl text-foreground mb-2">No Current Openings</h2>
-                                    <p className="text-muted-foreground leading-relaxed">
-                                        We do not have active vacancies right now. New opportunities will be listed here once posted by HR.
-                                    </p>
-                                </div>
+                        <div className="flex max-w-2xl gap-4">
+                            <Briefcase className="mt-1 h-7 w-7 shrink-0 text-primary" aria-hidden="true" />
+                            <div>
+                                <h2 className="display title-md">{content.emptyTitle}</h2>
+                                <p className="mt-2 leading-relaxed text-muted-foreground">{content.emptyText}</p>
                             </div>
                         </div>
                     ) : (
-                        <div className="space-y-4">
-                            {jobs.map((job) => (
-                                <article key={job.id} className="bg-card border rounded-xl p-6 hover:shadow-md transition-shadow">
-                                    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                        <ul className="divide-y divide-border border-y border-border">
+                            {jobs.map(({ job, closed }) => (
+                                <li key={job.id}>
+                                    <Link
+                                        href={`/careers/${job.id}`}
+                                        prefetch={false}
+                                        className="group grid gap-3 py-5 md:grid-cols-[1.4fr_1fr_auto] md:items-center md:gap-6"
+                                    >
                                         <div>
-                                            <h2 className="font-display font-bold text-2xl text-foreground mb-1">{job.title}</h2>
-                                            <p className="text-sm text-muted-foreground">{job.department}</p>
-                                            <div className="flex flex-wrap items-center gap-3 mt-3 text-xs text-muted-foreground">
-                                                <span className="inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{job.location}</span>
-                                                <span className="inline-flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" />Deadline: {new Date(job.deadline).toLocaleDateString()}</span>
-                                                <span className="uppercase tracking-wide font-semibold bg-primary/10 text-primary px-2 py-0.5 rounded-full">{job.job_type}</span>
-                                            </div>
+                                            <h2 className="display title-md group-hover:text-primary">{job.title}</h2>
+                                            <p className="mt-1.5 text-muted-foreground">{job.department}</p>
                                         </div>
-
-                                        <Link href={`/careers/${job.id}`}
-                                            className="inline-flex px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-kama-blue-dark transition-colors"
-                                         prefetch={false}>
-                                            View & Apply
-                                        </Link>
-                                    </div>
-                                </article>
+                                        <dl className="space-y-1 text-[0.9375rem]">
+                                            <div className="flex gap-2"><dt className="font-semibold">Location</dt><dd>{job.location}</dd></div>
+                                            <div className="flex gap-2"><dt className="font-semibold">Type</dt><dd className="capitalize">{job.job_type}</dd></div>
+                                            <div className="flex gap-2"><dt className="font-semibold">Deadline</dt><dd>{formatDeadline(job.deadline)}</dd></div>
+                                        </dl>
+                                        <span className={`inline-flex items-center gap-2 font-semibold ${closed ? "text-muted-foreground" : "text-primary"}`}>
+                                            {closed ? "Applications closed" : "View and apply"}
+                                            {!closed && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />}
+                                        </span>
+                                    </Link>
+                                </li>
                             ))}
-                        </div>
+                        </ul>
                     )}
+                </div>
+            </section>
 
-                    <div className="bg-card border rounded-lg p-6">
-                        <div className="flex items-center gap-2 mb-3">
-                            <Users className="w-5 h-5 text-primary" />
-                            <h3 className="font-display font-bold text-lg text-foreground">Why Join Al Nasir Motors Pakistan</h3>
-                        </div>
-                        <p className="text-muted-foreground text-sm leading-relaxed">
-                            Our teams work on commercial transport solutions across Pakistan, with a strong focus on quality, ownership, and customer impact.
-                        </p>
-                    </div>
+            <section className="section-sm bg-tint">
+                <div className="container grid gap-4 lg:grid-cols-[1fr_1.2fr] lg:gap-10">
+                    <h2 className="display title-lg">{content.whyTitle}</h2>
+                    <p className="max-w-2xl text-base leading-relaxed">{content.whyText}</p>
                 </div>
             </section>
         </>
     );
 }
-
