@@ -21,6 +21,8 @@ import {
     BarChart3,
     Sun,
     Moon,
+    FileEdit,
+    Images,
 } from "lucide-react";
 import { adminDb } from "@/lib/supabase/adminClient";
 import { cn } from "@/lib/utils";
@@ -44,6 +46,8 @@ const menuGroups = [
             { label: "Dealers", icon: MapPin, href: "/admin/dealers" },
             { label: "Inquiries", icon: MessageSquare, href: "/admin/inquiries" },
             { label: "News & Posts", icon: Newspaper, href: "/admin/news" },
+            { label: "Page Content", icon: FileEdit, href: "/admin/content" },
+            { label: "Media", icon: Images, href: "/admin/media" },
         ],
     },
     {
