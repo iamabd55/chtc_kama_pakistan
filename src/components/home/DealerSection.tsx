@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { MapPin, ArrowRight, Phone, ShieldCheck, Wrench, Navigation } from "lucide-react";
+import { MapPin, ArrowRight, Phone, ShieldCheck, Wrench, Navigation } from "@/components/site/icons";
 import { motion } from "framer-motion";
 
 const ease = [0.25, 0.4, 0, 1] as const;
