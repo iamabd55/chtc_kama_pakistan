@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { onMotionReady } from "@/hooks/useSectionGSAP";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/hooks/usePagePath";
 import type { PublicSiteSettings } from "@/lib/siteSettings";
 import type { SiteContent } from "@/lib/siteContent";
 import Header, { type NavCategory } from "@/components/Header";
@@ -36,7 +36,7 @@ export default function ConditionalLayout({
     content: SiteContent["global"];
     navCategories: NavCategory[];
 }) {
-    const pathname = usePathname();
+    const pathname = usePagePath();
     const isAdmin = pathname?.startsWith("/admin");
 
     useEffect(() => {

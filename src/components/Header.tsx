@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/hooks/usePagePath";
 import { ArrowRight, ChevronDown, Menu, Phone, X } from "@/components/site/icons";
 import type { PublicSiteSettings } from "@/lib/siteSettings";
 import type { SiteContent } from "@/lib/siteContent";
@@ -58,7 +58,7 @@ interface HeaderProps {
 }
 
 const Header = ({ settings, content, navCategories }: HeaderProps) => {
-    const pathname = usePathname();
+    const pathname = usePagePath();
     const [openMenu, setOpenMenu] = useState<string | null>(null);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [atTop, setAtTop] = useState(true);
