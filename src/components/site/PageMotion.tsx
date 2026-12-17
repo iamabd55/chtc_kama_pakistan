@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/hooks/usePagePath";
 import { gsap, ScrollTrigger, SplitText, useGSAP } from "@/lib/gsap";
 import { belowFold, MOTION_OK, WORDS_FROM } from "@/lib/motion";
 
@@ -13,7 +13,7 @@ const targets = "[data-words], [data-rise]";
  * Anything already on screen when it is found is left alone, so nothing flashes.
  */
 export default function PageMotion() {
-    const pathname = usePathname();
+    const pathname = usePagePath();
 
     useGSAP(
         () => {
