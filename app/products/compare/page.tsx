@@ -2,9 +2,13 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createPublicServerClient } from "@/lib/supabase/publicServer";
+import { ArrowRight } from "@/components/site/icons";
+import { getComparisonProducts } from "@/lib/public-data";
 import type { Category, Product } from "@/lib/supabase/types";
 import { getStorageUrl } from "@/lib/supabase/storage";
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
+import PageHero from "@/components/site/PageHero";
+import { BRAND_LABELS } from "@/components/site/ProductCard";
 
 export const revalidate = 60;
 
@@ -29,41 +33,30 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
         .filter(Boolean)
         .slice(0, 3);
 
+    const [headers, data] = await Promise.all([
+        getSiteContent("pageHeaders"),
+        ids.length < 2 ? [] : getComparisonProducts([...ids].sort()).catch(() => []),
+    ]);
+
     if (ids.length < 2) {
         return (
             <>
-                <section className="py-16 bg-kama-gradient">
-                    <div className="container text-center">
-                        <h1 className="text-4xl md:text-5xl font-display font-bold text-primary-foreground mb-4">Compare Vehicles</h1>
-                        <p className="text-primary-foreground/70 max-w-xl mx-auto">Select 2 to 3 vehicles from Products page to compare specifications side-by-side.</p>
-                    </div>
-                </section>
-                <section className="py-16">
-                    <div className="container max-w-3xl text-center">
-                        <div className="rounded-xl border bg-card p-8">
-                            <p className="text-muted-foreground mb-5">No vehicles selected for comparison.</p>
-                            <Link
-                                href="/products"
-                                className="inline-flex px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-kama-blue-dark transition-colors"
-                            >
-                                Browse Products
-                            </Link>
-                        </div>
+                <PageHero title={headers.compare.title} text={headers.compare.text} back={{ href: "/products", label: "All products" }} />
+                <section className="section-sm">
+                    <div className="container max-w-2xl text-center">
+                        <h2 className="display title-md">No vehicles selected</h2>
+                        <p className="mt-3 text-muted-foreground">Choose two or three vehicles on the products page, then come back here to compare them.</p>
+                        <Link href="/products" className="btn btn-primary mt-6" prefetch={false}>
+                            Browse products
+                            <ArrowRight className="btn-arrow" aria-hidden="true" />
+                        </Link>
                     </div>
                 </section>
             </>
         );
     }
 
-    const supabase = createPublicServerClient();
-    const { data } = await supabase
-        .from("products")
-        .select("*, category:categories(*)")
-        .in("id", ids)
-        .eq("is_active", true)
-        .neq("brand", "joylong");
-
-    const products = ((data ?? []) as (Product & { category?: Category })[])
+    const products = (data as (Product & { category?: Category })[])
         .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 
     if (products.length < 2) notFound();
@@ -74,80 +67,76 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
         )
     ).sort((a, b) => a.localeCompare(b));
 
+    const rows: { key: string; label: string; values: string[] }[] = [
+        { key: "model_year", label: "Model year", values: products.map((p) => (p.model_year ? String(p.model_year) : "-")) },
+        { key: "short_description", label: "Description", values: products.map((p) => p.short_description || "-") },
+        ...specKeys.map((key) => ({
+            key: `spec-${key}`,
+            label: formatLabel(key),
+            values: products.map((p) => String(p.specs?.[key] ?? "-")),
+        })),
+    ];
+
     return (
         <>
-            <section className="py-16 bg-kama-gradient">
+            <PageHero title={headers.compare.title} text={headers.compare.text} back={{ href: "/products", label: "All products" }} />
+
+            <section className="section-sm">
                 <div className="container">
-                    <Link href="/products" className="text-primary-foreground/80 hover:text-primary-foreground text-sm">
-                        ← Back to Products
-                    </Link>
-                    <h1 className="text-4xl md:text-5xl font-display font-bold text-primary-foreground mt-3 mb-3">Vehicle Comparison</h1>
-                    <p className="text-primary-foreground/70">Compare up to three vehicles side-by-side before requesting a quote.</p>
-                </div>
-            </section>
-
-            <section className="py-12 md:py-16">
-                <div className="container overflow-x-auto">
-                    <table className="min-w-[780px] w-full border rounded-xl overflow-hidden bg-card shadow-sm">
-                        <thead>
-                            <tr className="bg-muted/40 border-b">
-                                <th className="text-left px-4 py-3 font-display text-sm uppercase tracking-wide text-muted-foreground w-[220px]">Specification</th>
-                                {products.map((product) => (
-                                    <th key={product.id} className="text-left px-4 py-3 border-l min-w-[280px]">
-                                        <div className="aspect-[4/3] relative rounded-lg overflow-hidden bg-muted mb-4 border border-border/50">
-                                            <Image
-                                                src={getStorageUrl(product.thumbnail)}
-                                                alt={product.name}
-                                                fill
-                                                sizes="(max-width: 768px) 100vw, 300px"
-                                                className="object-cover"
-                                             loading="lazy" />
-                                        </div>
-                                        <p className="font-display font-bold text-foreground text-xl">{product.name}</p>
-                                        <p className="text-sm text-muted-foreground mt-1 mb-4">
-                                            {(product.category?.name ?? "-")} · {product.brand.toUpperCase()}
-                                        </p>
-                                        <Link href={`/get-quote?product=${product.slug}`}
-                                            className="block w-full text-center py-2.5 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground font-semibold text-sm rounded-md transition-colors"
-                                         prefetch={false}>
-                                            Get Quote
-                                        </Link>
+                    <p className="mb-3 text-sm text-muted-foreground">Rows with a blue tint have values that differ between vehicles.</p>
+                    <div className="overflow-x-auto rounded-[8px] border border-border" tabIndex={0} role="region" aria-label="Vehicle comparison table">
+                        <table className="w-full min-w-[40rem] border-collapse bg-white text-left">
+                            <caption className="sr-only">Specification comparison of {products.map((p) => p.name).join(", ")}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" className="sticky left-0 z-10 w-28 min-w-28 wrap-anywhere border-b border-r border-border bg-white p-3 align-bottom text-sm font-semibold md:w-52 md:p-4">
+                                        Specification
                                     </th>
-                                ))}
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            <tr className="border-b">
-                                <td className="px-4 py-3 font-medium text-foreground">Model Year</td>
-                                {products.map((product) => (
-                                    <td key={product.id} className="px-4 py-3 border-l text-sm text-muted-foreground">
-                                        {product.model_year || "-"}
-                                    </td>
-                                ))}
-                            </tr>
-
-                            <tr className="border-b">
-                                <td className="px-4 py-3 font-medium text-foreground">Short Description</td>
-                                {products.map((product) => (
-                                    <td key={product.id} className="px-4 py-3 border-l text-sm text-muted-foreground">
-                                        {product.short_description || "-"}
-                                    </td>
-                                ))}
-                            </tr>
-
-                            {specKeys.map((key, idx) => (
-                                <tr key={key} className={`${idx % 2 === 0 ? "bg-muted/20" : ""} border-b`}>
-                                    <td className="px-4 py-3 font-medium text-foreground capitalize">{formatLabel(key)}</td>
                                     {products.map((product) => (
-                                        <td key={`${product.id}-${key}`} className="px-4 py-3 border-l text-sm text-muted-foreground">
-                                            {String(product.specs?.[key] ?? "-")}
-                                        </td>
+                                        <th key={product.id} scope="col" className="min-w-48 md:min-w-56 border-b border-l border-border p-3 align-top font-normal first:border-l-0 md:p-4">
+                                            <div className="relative mb-3 aspect-video max-h-52 w-full border border-border bg-white">
+                                                <Image
+                                                    src={getStorageUrl(product.thumbnail)}
+                                                    alt=""
+                                                    fill
+                                                    sizes="(max-width: 768px) 60vw, 300px"
+                                                    className="object-contain p-1"
+                                                    loading="lazy"
+                                                />
+                                            </div>
+                                            <p className="display title-sm">{product.name}</p>
+                                            <p className="mt-1 text-sm text-muted-foreground">
+                                                {[product.category?.name, BRAND_LABELS[product.brand] ?? product.brand].filter(Boolean).join(", ")}
+                                            </p>
+                                            <Link href={`/get-quote?product=${product.slug}`} className="btn btn-primary mt-3 w-full" prefetch={false}>
+                                                Get a quote
+                                            </Link>
+                                        </th>
                                     ))}
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {rows.map((row) => {
+                                    const differs = new Set(row.values).size > 1;
+                                    return (
+                                        <tr key={row.key} className={differs ? "bg-tint" : "bg-white"}>
+                                            <th
+                                                scope="row"
+                                                className={`sticky left-0 z-10 border-r border-t border-border p-3 text-sm font-semibold capitalize wrap-anywhere md:p-4 ${differs ? "bg-tint" : "bg-white"}`}
+                                            >
+                                                {row.label}
+                                            </th>
+                                            {row.values.map((value, i) => (
+                                                <td key={`${row.key}-${products[i].id}`} className="border-l border-t border-border p-3 text-[0.9375rem] first:border-l-0 md:p-4">
+                                                    {value}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
         </>
