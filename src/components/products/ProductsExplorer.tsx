@@ -1,16 +1,13 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
-import { Search, ChevronRight, ChevronDown, SlidersHorizontal, X, GitCompareArrows, Trash2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import type { Category, Product } from "@/lib/supabase/types";
-import { getStorageUrl } from "@/lib/supabase/storage";
-
-const ITEMS_PER_PAGE = 9;
-const ease = [0.25, 0.4, 0, 1] as const;
+import { Search, SlidersHorizontal, X, GitCompareArrows, Trash2, Check, Plus } from "@/components/site/icons";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import type { Category } from "@/lib/supabase/types";
+import ProductCard, { BRAND_LABELS, type GridProduct, productGridClass, productGridItemClass } from "@/components/site/ProductCard";
+import { ITEMS_PER_PAGE, pageButtons } from "./pagination";
 
 type SortOption = "featured" | "name-asc" | "name-desc" | "newest";
 
@@ -21,30 +18,33 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
     { value: "newest", label: "Newest Added" },
 ];
 
-const BRAND_LABELS: Record<string, string> = {
-    kama: "Kama",
-    kinwin: "Kinwin",
-    chtc: "CHTC",
-    joylong: "Joylong",
-};
-
 interface ProductsExplorerProps {
-    categories: Category[];
-    products: (Product & { category?: Category })[];
+    categories: Pick<Category, "id" | "name" | "slug">[];
+    products: (GridProduct & { category?: Pick<Category, "name"> | null })[];
+}
+
+const subscribe = () => () => {};
+
+// Mount after hydration so Next tracks query-only navigations without opting the grid out of SSR.
+function QueryListener({ onChange }: { onChange: (query: string) => void }) {
+    const query = useSearchParams().get("q") ?? "";
+    const previous = useRef("");
+    useEffect(() => {
+        if (query === previous.current) return;
+        previous.current = query;
+        onChange(query);
+    }, [query, onChange]);
+    return null;
 }
 
 export default function ProductsExplorer({ categories, products }: ProductsExplorerProps) {
-    const searchParams = useSearchParams();
-    const initialQuery = searchParams.get("q") ?? "";
+    const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+    const reduce = useReducedMotion();
     const [activeCategory, setActiveCategory] = useState<string>("all");
     const [activeBrand, setActiveBrand] = useState<string>("all");
-    const [search, setSearch] = useState(initialQuery);
+    const [search, setSearch] = useState("");
     const [sort, setSort] = useState<SortOption>("featured");
 
-    useEffect(() => {
-        const q = searchParams.get("q") ?? "";
-        setSearch(q);
-    }, [searchParams]);
     const [page, setPage] = useState(1);
     const [showFilters, setShowFilters] = useState(false);
     const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -102,11 +102,11 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
             switch (sort) {
                 case "featured":
                     if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
-                    return a.name.localeCompare(b.name);
+                    return a.name.localeCompare(b.name, "en");
                 case "name-asc":
-                    return a.name.localeCompare(b.name);
+                    return a.name.localeCompare(b.name, "en");
                 case "name-desc":
-                    return b.name.localeCompare(a.name);
+                    return b.name.localeCompare(a.name, "en");
                 case "newest":
                     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
                 default:
@@ -134,10 +134,10 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
         setActiveBrand(brand);
         setPage(1);
     };
-    const handleSearchChange = (val: string) => {
+    const handleSearchChange = useCallback((val: string) => {
         setSearch(val);
         setPage(1);
-    };
+    }, []);
     const handleSortChange = (val: SortOption) => {
         setSort(val);
         setPage(1);
@@ -158,368 +158,233 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
 
     // Find category slug for product link
     const getCategorySlug = useMemo(() => {
-        return (product: Product & { category?: Category }) => categoriesById.get(product.category_id)?.slug ?? "";
+        return (product: GridProduct) => categoriesById.get(product.category_id)?.slug ?? "";
     }, [categoriesById]);
+
+    const compareHref = `/products/compare?ids=${encodeURIComponent(compareIds.join(","))}`;
+    const dur = reduce ? 0 : 0.25;
 
     return (
         <>
-        <section className="py-12 md:py-20">
-            <div className="container">
-                {/* ── Toolbar ── */}
-                <div className="flex flex-col gap-3 mb-10">
-
-                    {/* Row 1: Search - full width always */}
-                    <div className="relative">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => handleSearchChange(e.target.value)}
-                            placeholder="Search vehicles..."
-                            className="w-full pl-10 pr-4 py-2.5 border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all text-sm"
-                        />
-                        {search && (
-                            <button onClick={() => handleSearchChange("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
-                                <X className="w-4 h-4" />
-                            </button>
-                        )}
-                    </div>
-
-                    {/* Row 2: Sort + action buttons - all in one row on every screen size */}
-                    <div className="flex items-center gap-2">
-                        {/* Sort - grows to fill available space */}
-                        <div className="relative flex-1">
-                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                            <select
-                                value={sort}
-                                onChange={(e) => handleSortChange(e.target.value as SortOption)}
-                                className="appearance-none w-full pl-4 pr-9 py-2.5 border rounded-lg bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all cursor-pointer"
-                            >
-                                {SORT_OPTIONS.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                ))}
-                            </select>
-                        </div>
-
-                        {/* Compare button - visible on ALL screen sizes */}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (compareIds.length >= 2) {
-                                    window.location.href = `/products/compare?ids=${encodeURIComponent(compareIds.join(","))}`;
-                                }
-                            }}
-                            title={compareIds.length < 2 ? "Select at least 2 vehicles to compare" : "Compare selected vehicles"}
-                            className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border text-sm font-semibold transition-all duration-200 shrink-0 ${
-                                compareIds.length >= 2
-                                    ? "bg-primary text-primary-foreground border-primary shadow-sm hover:bg-kama-blue-dark cursor-pointer"
-                                    : compareIds.length === 1
-                                    ? "bg-primary/10 text-primary border-primary/30 cursor-default"
-                                    : "bg-background text-muted-foreground border-border cursor-default"
-                            }`}
-                        >
-                            <GitCompareArrows className="w-4 h-4 shrink-0" />
-                            <span className="hidden xs:inline sm:inline">Compare</span>
-                            {compareIds.length > 0 && (
-                                <span className={`flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold ${compareIds.length >= 2 ? "bg-white/25 text-white" : "bg-primary/20 text-primary"}`}>
-                                    {compareIds.length}
-                                </span>
-                            )}
-                        </button>
-
-                        {/* Filters toggle button */}
-                        <button
-                            onClick={() => setShowFilters(!showFilters)}
-                            className={`flex items-center gap-1.5 px-3.5 py-2.5 border rounded-lg text-sm font-medium transition-colors shrink-0 ${
-                                showFilters || hasActiveFilters
-                                    ? "bg-primary/10 text-primary border-primary/30"
-                                    : "bg-background text-foreground border-border hover:bg-muted"
-                            }`}
-                        >
-                            <SlidersHorizontal className="w-4 h-4 shrink-0" />
-                            <span className="hidden xs:inline">Filters</span>
-                            {hasActiveFilters && (
-                                <span className="w-2 h-2 rounded-full bg-primary" />
-                            )}
-                        </button>
-                    </div>
-
-                    {/* Row 3: Filters panel - Category + Brand pills */}
-                    <div className={`flex-col gap-3 ${showFilters ? "flex" : "hidden sm:flex"}`}>
-
-                        {/* Category pills */}
-                        <div className="flex flex-wrap gap-2">
-                            <button
-                                onClick={() => handleCategoryChange("all")}
-                                className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all duration-200 ${
-                                    activeCategory === "all"
-                                        ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                                        : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
-                                }`}
-                            >
-                                All Categories
-                            </button>
-                            {categories.map((cat) => {
-                                const count = categoryCounts.get(cat.id) ?? 0;
-                                return (
+            {hydrated && <QueryListener onChange={handleSearchChange} />}
+            <section className="section-sm pt-8 md:pt-10">
+                <div className="container">
+                    <div className="space-y-5">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-[minmax(0,1fr)_14rem] md:gap-4">
+                            <div className="relative col-span-2 md:col-span-1">
+                                <label htmlFor="product-search" className="sr-only">Search vehicles</label>
+                                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                                <input
+                                    id="product-search"
+                                    type="search"
+                                    value={search}
+                                    onChange={(e) => handleSearchChange(e.target.value)}
+                                    placeholder="Search vehicles"
+                                    className="field pl-11 pr-11"
+                                />
+                                {search && (
                                     <button
-                                        key={cat.id}
-                                        onClick={() => handleCategoryChange(cat.id)}
-                                        className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all duration-200 ${
-                                            activeCategory === cat.id
-                                                ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                                                : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
-                                        }`}
+                                        type="button"
+                                        onClick={() => handleSearchChange("")}
+                                        aria-label="Clear search"
+                                        className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
                                     >
-                                        {cat.name}
-                                        <span className="ml-1.5 text-xs opacity-70">{count}</span>
+                                        <X className="h-4 w-4" aria-hidden="true" />
                                     </button>
-                                );
-                            })}
+                                )}
+                            </div>
+                            <div className="min-w-0">
+                                <label htmlFor="product-sort" className="sr-only">Sort by</label>
+                                <select id="product-sort" value={sort} onChange={(e) => handleSortChange(e.target.value as SortOption)} className="field pl-3">
+                                    {SORT_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowFilters(!showFilters)}
+                                aria-expanded={showFilters}
+                                aria-controls="product-filters"
+                                className="btn btn-outline px-2 text-sm md:hidden"
+                            >
+                                <SlidersHorizontal aria-hidden="true" />
+                                Filters{hasActiveFilters ? " (active)" : ""}
+                            </button>
                         </div>
 
-                        {/* Brand pills */}
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider mr-1">Brand:</span>
-                            <button
-                                onClick={() => handleBrandChange("all")}
-                                className={`px-3.5 py-1 rounded-full text-xs font-semibold border transition-all duration-200 uppercase tracking-wide ${
-                                    activeBrand === "all"
-                                        ? "bg-accent text-accent-foreground border-accent shadow-sm"
-                                        : "bg-background text-muted-foreground border-border hover:border-accent/40 hover:text-foreground"
-                                }`}
-                            >
-                                All Brands
-                            </button>
-                            {brands.map((brand) => (
-                                <button
-                                    key={brand}
-                                    onClick={() => handleBrandChange(brand)}
-                                    className={`px-3.5 py-1 rounded-full text-xs font-semibold border transition-all duration-200 uppercase tracking-wide ${
-                                        activeBrand === brand
-                                            ? "bg-accent text-accent-foreground border-accent shadow-sm"
-                                            : "bg-background text-muted-foreground border-border hover:border-accent/40 hover:text-foreground"
-                                    }`}
-                                >
-                                    {BRAND_LABELS[brand] ?? brand}
+                        <div id="product-filters" className={`flex-col gap-4 md:flex ${showFilters ? "flex" : "hidden"}`}>
+                            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Category">
+                                <span aria-hidden="true" className="w-full text-sm font-semibold md:w-20">Category</span>
+                                <button type="button" className="chip min-h-11 px-3" aria-pressed={activeCategory === "all"} onClick={() => handleCategoryChange("all")}>
+                                    All categories
                                 </button>
-                            ))}
+                                {categories.map((cat) => (
+                                    <button key={cat.id} type="button" className="chip min-h-11 px-3" aria-pressed={activeCategory === cat.id} onClick={() => handleCategoryChange(cat.id)}>
+                                        {cat.name}
+                                        <span className="opacity-70">{categoryCounts.get(cat.id) ?? 0}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Brand">
+                                <span aria-hidden="true" className="w-full text-sm font-semibold md:w-20">Brand</span>
+                                <button type="button" className="chip min-h-11 px-3 aria-[pressed=false]:bg-tint aria-[pressed=false]:text-kama-blue-dark" aria-pressed={activeBrand === "all"} onClick={() => handleBrandChange("all")}>
+                                    All brands
+                                </button>
+                                {brands.map((brand) => (
+                                    <button key={brand} type="button" className="chip min-h-11 px-3 aria-[pressed=false]:bg-tint aria-[pressed=false]:text-kama-blue-dark" aria-pressed={activeBrand === brand} onClick={() => handleBrandChange(brand)}>
+                                        {BRAND_LABELS[brand] ?? brand}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
-                    {/* Active filters summary + clear */}
-                    {hasActiveFilters && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <span>{filtered.length} vehicle{filtered.length !== 1 ? "s" : ""} found</span>
-                            <span className="text-border">|</span>
-                            <button onClick={clearAllFilters} className="text-primary hover:text-kama-blue-dark font-medium transition-colors">
+                    <div className="mb-4 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-sm text-muted-foreground" aria-live="polite">
+                        <span>
+                            {filtered.length} vehicle{filtered.length !== 1 ? "s" : ""}{hasActiveFilters ? " found" : ""}
+                        </span>
+                        {hasActiveFilters && (
+                            <button type="button" onClick={clearAllFilters} className="link -my-3 min-h-11">
                                 Clear all filters
                             </button>
+                        )}
+                        <span className="w-full md:ml-auto md:w-auto">Select up to 3 vehicles to compare</span>
+                    </div>
+
+                    {paginated.length === 0 ? (
+                        <div className="border-t border-border py-10 text-center">
+                            <h2 className="display title-md">No vehicles found</h2>
+                            <p className="mx-auto mt-3 max-w-md text-muted-foreground">
+                                Try adjusting your search or filters to find what you are looking for.
+                            </p>
+                            <button type="button" onClick={clearAllFilters} className="btn btn-primary mt-6">
+                                Reset filters
+                            </button>
                         </div>
+                    ) : (
+                        <>
+                            <div className={productGridClass}>
+                                <AnimatePresence mode="popLayout" initial={false}>
+                                    {paginated.map((product, index) => {
+                                        const selected = compareIds.includes(product.id);
+                                        const full = compareIds.length >= 3 && !selected;
+                                        return (
+                                            <motion.div
+                                                key={product.id}
+                                                className={productGridItemClass}
+                                                layout={!reduce}
+                                                initial={{ opacity: 0 }}
+                                                animate={{ opacity: 1 }}
+                                                exit={{ opacity: 0 }}
+                                                transition={{ duration: dur }}
+                                            >
+                                                <ProductCard
+                                                    gridIndex={index}
+                                                    product={product}
+                                                    href={`/products/${getCategorySlug(product)}/${product.slug}`}
+                                                    categoryName={product.category?.name ?? categoriesById.get(product.category_id)?.name}
+                                                    action={
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => toggleCompare(product.id)}
+                                                            aria-pressed={selected}
+                                                            aria-label={`Compare ${product.name}`}
+                                                            disabled={full}
+                                                            className="chip min-h-11 gap-1 px-3 disabled:cursor-not-allowed disabled:opacity-50"
+                                                        >
+                                                            {selected ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                                                            {selected ? "Selected" : "Compare"}
+                                                        </button>
+                                                    }
+                                                />
+                                            </motion.div>
+                                        );
+                                    })}
+                                </AnimatePresence>
+                            </div>
+
+                            {totalPages > 1 && (
+                                <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+                                    <button
+                                        type="button"
+                                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                        disabled={safeCurrentPage <= 1}
+                                        className="chip min-h-11 disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                        Previous
+                                    </button>
+                                    {pageButtons(safeCurrentPage, totalPages).map((num, index) => num === null ? (
+                                        <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-muted-foreground">...</span>
+                                    ) : (
+                                        <button
+                                            key={num}
+                                            type="button"
+                                            onClick={() => setPage(num)}
+                                            className="chip min-h-11 min-w-11 justify-center px-0"
+                                            aria-pressed={safeCurrentPage === num}
+                                            aria-current={safeCurrentPage === num ? "page" : undefined}
+                                            aria-label={`Page ${num}`}
+                                        >
+                                            {num}
+                                        </button>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                        disabled={safeCurrentPage >= totalPages}
+                                        className="chip min-h-11 disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                        Next
+                                    </button>
+                                </nav>
+                            )}
+
+                            <p className="mt-4 text-center text-sm text-muted-foreground">
+                                Showing {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1} to {Math.min(safeCurrentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} vehicles
+                            </p>
+                        </>
                     )}
                 </div>
+            </section>
 
-                {/* ── Product Grid ── */}
-                {paginated.length === 0 ? (
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="text-center py-24"
-                    >
-                        <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <Search className="w-8 h-8 text-primary" />
-                        </div>
-                        <h2 className="text-2xl font-display font-bold text-foreground mb-3">No vehicles found</h2>
-                        <p className="text-muted-foreground max-w-md mx-auto mb-6">
-                            Try adjusting your search or filters to find what you&apos;re looking for.
-                        </p>
-                        <button
-                            onClick={clearAllFilters}
-                            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-display font-semibold text-sm uppercase tracking-wider rounded-sm hover:bg-kama-blue-dark transition-colors"
+            {/* Right edge stays clear of the fixed WhatsApp button. */}
+            <div className="pointer-events-none fixed bottom-5 left-4 right-24 z-40 sm:left-1/2 sm:right-auto sm:w-[min(36rem,calc(100vw-12rem))] sm:-translate-x-1/2">
+                <AnimatePresence>
+                    {compareIds.length > 0 && (
+                        <motion.div
+                            initial={reduce ? false : { y: 24, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={reduce ? { opacity: 0 } : { y: 24, opacity: 0 }}
+                            transition={{ duration: dur }}
+                            className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[8px] border border-border bg-white p-2 sm:pl-4"
                         >
-                            Reset Filters
-                        </button>
-                    </motion.div>
-                ) : (
-                    <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-                            <AnimatePresence mode="popLayout">
-                                {paginated.map((product, i) => {
-                                    const catSlug = getCategorySlug(product);
-                                    return (
-                                        <motion.div
-                                            key={product.id}
-                                            layout
-                                            initial={{ opacity: 0, y: 30 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, scale: 0.95 }}
-                                            transition={{ duration: 0.35, delay: i * 0.05, ease }}
-                                        >
-                                            <Link href={`/products/${catSlug}/${product.slug}`}
-                                                className="group bg-card rounded-xl border overflow-hidden hover:shadow-xl transition-all duration-300 block h-full"
-                                             prefetch={false}>
-                                                {/* Image */}
-                                                <div className="aspect-[4/3] overflow-hidden bg-muted relative">
-                                                    <Image
-                                                        src={getStorageUrl(product.thumbnail)}
-                                                        alt={product.name}
-                                                        fill
-                                                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                                                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                                     loading="lazy" />
-                                                    {/* Featured badge */}
-                                                    {product.is_featured && (
-                                                        <span className="absolute top-3 left-3 bg-accent text-accent-foreground text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
-                                                            Featured
-                                                        </span>
-                                                    )}
-                                                    {/* Category tag overlay */}
-                                                    <span className="absolute bottom-3 left-3 bg-background/90 backdrop-blur-sm text-foreground text-[10px] font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider">
-                                                        {product.category?.name ?? categories.find(c => c.id === product.category_id)?.name}
-                                                    </span>
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.preventDefault();
-                                                            e.stopPropagation();
-                                                            toggleCompare(product.id);
-                                                        }}
-                                                        className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border backdrop-blur-sm transition-colors ${
-                                                            compareIds.includes(product.id)
-                                                                ? "bg-primary text-primary-foreground border-primary"
-                                                                : "bg-background/85 text-foreground border-border hover:border-primary/40"
-                                                        }`}
-                                                    >
-                                                        {compareIds.includes(product.id) ? "Selected" : "Compare"}
-                                                    </button>
-                                                </div>
-
-                                                {/* Content */}
-                                                <div className="p-5">
-                                                    <div className="flex items-start justify-between gap-2 mb-2">
-                                                        <h3 className="font-display font-bold text-lg text-foreground leading-tight">
-                                                            {product.name}
-                                                        </h3>
-                                                        <ChevronRight className="w-5 h-5 text-primary opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-300 shrink-0 mt-0.5" />
-                                                    </div>
-                                                    {product.short_description && (
-                                                        <p className="text-muted-foreground text-sm line-clamp-2 mb-3 leading-relaxed">
-                                                            {product.short_description}
-                                                        </p>
-                                                    )}
-                                                    <div className="flex items-center gap-2.5">
-                                                        <span className="bg-primary/10 text-primary text-[11px] px-2.5 py-0.5 rounded-full font-semibold uppercase tracking-wide">
-                                                            {BRAND_LABELS[product.brand] ?? product.brand}
-                                                        </span>
-                                                        {product.model_year && (
-                                                            <span className="text-muted-foreground text-xs">{product.model_year}</span>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </Link>
-                                        </motion.div>
-                                    );
-                                })}
-                            </AnimatePresence>
-                        </div>
-
-                        {/* ── Pagination ── */}
-                        {totalPages > 1 && (
-                            <nav className="flex items-center justify-center gap-1.5 mt-14" role="navigation" aria-label="Pagination">
-                                <button
-                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                    disabled={safeCurrentPage <= 1}
-                                    className="px-3.5 py-2 rounded-lg text-sm font-medium border transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:bg-muted"
-                                    aria-label="Previous page"
-                                >
-                                    Previous
-                                </button>
-                                {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-                                    <button
-                                        key={num}
-                                        onClick={() => setPage(num)}
-                                        className={`w-10 h-10 rounded-lg text-sm font-semibold transition-all duration-200 ${
-                                            safeCurrentPage === num
-                                                ? "bg-primary text-primary-foreground shadow-sm"
-                                                : "hover:bg-muted text-muted-foreground"
-                                        }`}
-                                        aria-label={`Page ${num}`}
-                                        aria-current={safeCurrentPage === num ? "page" : undefined}
-                                    >
-                                        {num}
-                                    </button>
-                                ))}
-                                <button
-                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                                    disabled={safeCurrentPage >= totalPages}
-                                    className="px-3.5 py-2 rounded-lg text-sm font-medium border transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:bg-muted"
-                                    aria-label="Next page"
-                                >
-                                    Next
-                                </button>
-                            </nav>
-                        )}
-
-                        {/* Results summary */}
-                        {!hasActiveFilters && (
-                            <p className="text-center text-xs text-muted-foreground mt-4">
-                                Showing {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}-{Math.min(safeCurrentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} vehicles
+                            <p className="w-full text-center text-sm font-semibold sm:flex-1 sm:text-left" role="status">
+                                {compareIds.length} selected, {compareIds.length === 1 ? "pick 1 more" : "ready to compare"}
                             </p>
-                        )}
-                    </>
-                )}
+                            <button
+                                type="button"
+                                onClick={() => setCompareIds([])}
+                                aria-label="Clear selection"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] text-primary hover:bg-tint"
+                            >
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            {compareIds.length >= 2 ? (
+                                <Link href={compareHref} prefetch={false} className="btn btn-primary min-h-11 shrink-0 px-4">
+                                    <GitCompareArrows aria-hidden="true" />
+                                    Compare
+                                </Link>
+                            ) : (
+                                <span aria-disabled="true" className="btn btn-primary min-h-11 shrink-0 px-4 opacity-50">
+                                    <GitCompareArrows aria-hidden="true" />
+                                    Compare
+                                </span>
+                            )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
-        </section>
-
-        {/* ── Floating Compare Bar ── */}
-        <AnimatePresence>
-            {compareIds.length > 0 && (
-                <motion.div
-                    initial={{ y: 80, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: 80, opacity: 0 }}
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="fixed bottom-20 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[560px] z-50 rounded-2xl bg-kama-navy shadow-2xl px-4 py-3"
-                >
-                    <div className="flex items-center gap-3">
-                        {/* Count badge */}
-                        <span className="shrink-0 flex items-center justify-center w-7 h-7 rounded-full bg-white/15 text-white text-sm font-black">
-                            {compareIds.length}
-                        </span>
-
-                        {/* Message */}
-                        <p className="flex-1 min-w-0 text-white text-sm font-semibold leading-tight truncate">
-                            {compareIds.length === 1 ? "Pick 1 more vehicle" : "Ready to compare!"}
-                        </p>
-
-                        {/* Clear */}
-                        <button
-                            type="button"
-                            onClick={() => setCompareIds([])}
-                            title="Clear"
-                            className="shrink-0 text-white/50 hover:text-red-300 transition-colors"
-                        >
-                            <Trash2 className="w-4 h-4" />
-                        </button>
-
-                        {/* Compare */}
-                        <Link
-                            href={`/products/compare?ids=${encodeURIComponent(compareIds.join(","))}`}
-                            className={`shrink-0 flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-sm font-bold transition-all ${
-                                compareIds.length >= 2
-                                    ? "bg-white text-kama-navy hover:bg-kama-gold"
-                                    : "bg-white/20 text-white/40 pointer-events-none"
-                            }`}
-                            prefetch={false}
-                        >
-                            <GitCompareArrows className="w-4 h-4" />
-                            Compare
-                        </Link>
-                    </div>
-                </motion.div>
-            )}
-        </AnimatePresence>
         </>
     );
 }
