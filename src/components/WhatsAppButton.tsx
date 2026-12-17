@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/hooks/usePagePath";
 import { WhatsApp } from "@/components/site/icons";
 import { clsx } from "clsx";
 import type { PublicSiteSettings } from "@/lib/siteSettings";
@@ -12,7 +12,7 @@ interface WhatsAppButtonProps {
 }
 
 export default function WhatsAppButton({ settings, message }: WhatsAppButtonProps) {
-    const onHero = usePathname() === "/";
+    const onHero = usePagePath() === "/";
     const [scrolled, setScrolled] = useState(false);
 
     useEffect(() => {
