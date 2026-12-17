@@ -129,9 +129,9 @@ export default function AdminContentPage() {
                 <div role="alert" className="mb-4 flex items-start gap-3 rounded-xl border border-border bg-muted p-4 text-sm">
                     <TriangleAlert className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
                     <p>
-                        The content table has not been created yet, so changes cannot be saved. Run
-                        <code className="mx-1 rounded bg-card px-1">supabase/migrations/20261217_site_content.sql</code>
-                        in the Supabase SQL editor, then reload this page. The site keeps showing its original text until then.
+                        The content table has not been created yet, so changes cannot be saved. Create the
+                        <code className="mx-1 rounded bg-card px-1">site_content</code>
+                        table as described in the README (Database Migration), then reload this page. The site keeps showing its original text until then.
                     </p>
                 </div>
             )}
