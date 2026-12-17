@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Calendar, MessageCircle, Play } from "lucide-react";
+import { ArrowRight, WhatsApp, Play, Search } from "@/components/site/icons";
 import { getStorageUrl } from "@/lib/supabase/storage";
+import { SITE_URL } from "@/lib/seo";
 
 type NewsCategory = "news" | "event" | "product-launch" | "press-release";
 
@@ -28,13 +29,13 @@ type NewsListingClientProps = {
 const NEWS_CATEGORIES = ["all", "news", "event", "product-launch", "press-release"] as const;
 const LOAD_BATCH_SIZE = 6;
 
-const SITE_BASE = (() => {
-    const envBase = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-    const raw = envBase
-        ? (/^https?:\/\//i.test(envBase) ? envBase : `https://${envBase}`)
-        : "https://www.alnasirmotors.com.pk";
-    return raw.replace(/\/$/, "");
-})();
+const CATEGORY_LABELS: Record<(typeof NEWS_CATEGORIES)[number], string> = {
+    all: "All",
+    news: "News",
+    event: "Events",
+    "product-launch": "Product launches",
+    "press-release": "Press releases",
+};
 
 const formatDate = (value: string | null) =>
     new Date(value ?? Date.now()).toLocaleDateString("en-PK", {
@@ -43,55 +44,71 @@ const formatDate = (value: string | null) =>
         year: "numeric",
     });
 
-const categoryStyles: Record<NewsCategory, { border: string; badge: string }> = {
-    "product-launch": {
-        border: "border-l-blue-600",
-        badge: "bg-blue-100 text-blue-700 border-blue-200",
-    },
-    news: {
-        border: "border-l-teal-600",
-        badge: "bg-teal-100 text-teal-700 border-teal-200",
-    },
-    event: {
-        border: "border-l-amber-500",
-        badge: "bg-amber-100 text-amber-700 border-amber-200",
-    },
-    "press-release": {
-        border: "border-l-purple-600",
-        badge: "bg-purple-100 text-purple-700 border-purple-200",
-    },
-};
-
 const excerpt = (content: string, max = 170) => {
     const compact = (content || "").replace(/\s+/g, " ").trim();
     if (!compact) return "Read full details in this update.";
     return compact.length > max ? `${compact.slice(0, max)}...` : compact;
 };
 
-const getShareUrl = (slug: string) => `${SITE_BASE}/news/${slug}`;
+const getShareUrl = (slug: string) => `${SITE_URL}/news/${slug}`;
 
-// ─── Thumbnail helpers ────────────────────────────────────────────────────────
-/** Returns a Cloudinary URL for the video's first frame at given dimensions */
-function cloudinaryVideoThumbnail(videoUrl: string, width = 800, height = 450): string {
-    try {
-        // e.g. https://res.cloudinary.com/cloud/video/upload/v123/folder/file.mp4
-        // → https://res.cloudinary.com/cloud/video/upload/c_fill,w_800,h_450,so_0/v123/folder/file.jpg
-        return videoUrl
-            .replace("/video/upload/", `/video/upload/c_fill,w_${width},h_${height},so_0/`)
-            .replace(/\.(mp4|mov|webm|avi)$/i, ".jpg");
-    } catch {
-        return videoUrl;
-    }
+/** Cloudinary frame for video posts that have no cover image. */
+function cloudinaryVideoThumbnail(videoUrl: string, width: number, height: number): string {
+    return videoUrl
+        .replace("/video/upload/", `/video/upload/f_auto,q_auto,c_fill,w_${width},h_${height},so_0/`)
+        .replace(/\.(mp4|mov|webm|avi)$/i, ".jpg");
 }
 
-/** VideoOverlay - play button icon shown over video-post thumbnails */
-function VideoPlayBadge() {
+// At 16:9 the 18rem height cap is reached at 32rem.
+const LEAD_SIZES = "(max-width: 1023px) min(100vw - 2.5rem, 32rem), min(47.37vw - 2.84rem, 35rem)";
+const LIST_SIZES = "(max-width: 639px) min(100vw - 2.5rem, 32rem), (max-width: 767px) 15rem, 18rem";
+
+function PostImage({ item, width, sizes, lead }: { item: NewsItem; width: number; sizes: string; lead?: boolean }) {
+    const fromVideo = Boolean(item.video_url) && !item.thumbnail;
+    const src = fromVideo
+        ? cloudinaryVideoThumbnail(item.video_url as string, width, Math.round((width * 10) / 16))
+        : getStorageUrl(item.thumbnail);
     return (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30 transition-all group-hover:bg-black/50">
-            <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center transition-transform group-hover:scale-110">
-                <Play className="w-4 h-4 text-white fill-white ml-0.5" />
-            </div>
+        <div className="relative aspect-video max-h-72 w-full overflow-hidden bg-tint">
+            <Image
+                src={src}
+                alt=""
+                fill
+                sizes={sizes}
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                {...(lead ? { preload: true, fetchPriority: "high" as const } : { loading: "lazy" as const })}
+            />
+            {item.video_url && (
+                <span className="tag tag-gold absolute bottom-3 left-3 gap-1.5">
+                    <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                    Video
+                </span>
+            )}
         </div>
+    );
+}
+
+function PostMeta({ item }: { item: NewsItem }) {
+    return (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-muted-foreground">
+            <span className="tag">{CATEGORY_LABELS[item.category] ?? item.category}</span>
+            <time dateTime={item.published_at ?? item.created_at}>{formatDate(item.published_at ?? item.created_at)}</time>
+        </div>
+    );
+}
+
+function ShareButton({ item }: { item: NewsItem }) {
+    return (
+        <a
+            href={`https://wa.me/?text=${encodeURIComponent(`${item.title} ${getShareUrl(item.slug)}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Share "${item.title}" on WhatsApp`}
+            title="Share on WhatsApp"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-[4px] border border-border text-foreground transition-colors hover:border-primary hover:text-primary"
+        >
+            <WhatsApp className="h-5 w-5" aria-hidden="true" />
+        </a>
     );
 }
 
@@ -124,208 +141,99 @@ export default function NewsListingClient({ items }: NewsListingClientProps) {
     };
 
     return (
-        <div className="container max-w-4xl space-y-6">
-            <div className="max-w-md">
-                <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => handleSearchChange(e.target.value)}
-                    placeholder="Search by article title..."
-                    className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-                />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                {NEWS_CATEGORIES.map((category) => {
-                    const active = selectedCategory === category;
-                    return (
+        <div className="space-y-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
+                    {NEWS_CATEGORIES.map((category) => (
                         <button
                             key={category}
+                            type="button"
                             onClick={() => handleCategoryChange(category)}
-                            className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wide border transition-colors ${
-                                active
-                                    ? "bg-primary text-primary-foreground border-primary"
-                                    : "bg-background text-muted-foreground border-border hover:border-primary/35 hover:text-foreground"
-                            }`}
+                            aria-pressed={selectedCategory === category}
+                            className="chip min-h-11 px-3"
                         >
-                            {category.replace("-", " ")}
+                            {CATEGORY_LABELS[category]}
                         </button>
-                    );
-                })}
+                    ))}
+                </div>
+                <div className="w-full lg:max-w-xs">
+                    <label htmlFor="news-search" className="field-label">Search articles</label>
+                    <div className="relative">
+                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                        <input
+                            id="news-search"
+                            type="search"
+                            value={search}
+                            onChange={(e) => handleSearchChange(e.target.value)}
+                            placeholder="Search by title"
+                            className="field pl-10"
+                        />
+                    </div>
+                </div>
             </div>
 
             {!featured ? (
-                <div className="bg-card border rounded-lg p-8 text-center text-muted-foreground">
-                    No published news yet.
+                <div className="panel p-8 text-center text-muted-foreground">
+                    {items.length === 0 ? "No published news yet." : "No articles match your search."}
                 </div>
             ) : (
                 <>
-                    {/* ── Featured post ── */}
-                    <article className="bg-card border rounded-lg p-5 sm:p-8">
-                        <div className="space-y-4">
-                            <Link href={`/news/${featured.slug}`} prefetch={false} className="block group">
-                                <div className="relative rounded-lg overflow-hidden bg-muted h-[220px] md:h-[320px]">
-                                    {featured.video_url ? (
-                                        <>
-                                            <Image
-                                                src={featured.thumbnail
-                                                    ? getStorageUrl(featured.thumbnail)
-                                                    : cloudinaryVideoThumbnail(featured.video_url, 896, 320)
-                                                }
-                                                alt={featured.title}
-                                                fill
-                                                sizes="(max-width: 1024px) 100vw, 896px"
-                                                className="object-cover"
-                                                priority
-                                                unoptimized={!featured.thumbnail}
-                                            />
-                                            <VideoPlayBadge />
-                                        </>
-                                    ) : (
-                                        <Image
-                                            src={getStorageUrl(featured.thumbnail)}
-                                            alt={featured.title}
-                                            fill
-                                            sizes="(max-width: 1024px) 100vw, 896px"
-                                            className="object-cover"
-                                            priority
-                                        />
-                                    )}
-                                </div>
-                            </Link>
-
-                            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                                <Calendar className="w-4 h-4" />
-                                {formatDate(featured.published_at ?? featured.created_at)}
-                                <span className="mx-1">•</span>
-                                <span
-                                    className={`capitalize inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium ${categoryStyles[featured.category].badge}`}
-                                >
-                                    {featured.category.replace("-", " ")}
-                                </span>
-                                {featured.video_url && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium bg-orange-100 text-orange-700 border-orange-200">
-                                        <Play className="w-3 h-3 fill-orange-700" /> Video
-                                    </span>
-                                )}
-                            </div>
-
-                            <h2 className="font-display font-bold text-2xl md:text-3xl text-foreground">
-                                {featured.title}
-                            </h2>
-                            <p className="text-muted-foreground leading-relaxed">{excerpt(featured.content, 240)}</p>
-
-                            <div className="flex items-center gap-3">
-                                <Link
-                                    href={`/news/${featured.slug}`}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-kama-blue-dark transition-colors"
-                                    prefetch={false}
-                                >
-                                    {featured.video_url ? "Watch Video" : "Read More"}
-                                    <ArrowRight className="w-4 h-4" />
+                    <article className="group grid grid-cols-1 items-center gap-4 lg:grid-cols-[0.9fr_1fr] lg:gap-8">
+                        <Link href={`/news/${featured.slug}`} prefetch={false} tabIndex={-1} aria-hidden="true" className="block">
+                            <PostImage item={featured} width={640} sizes={LEAD_SIZES} lead />
+                        </Link>
+                        <div className="space-y-3 wrap-anywhere">
+                            <PostMeta item={featured} />
+                            <h2 className="display title-lg">
+                                <Link href={`/news/${featured.slug}`} prefetch={false} className="hover:text-primary">
+                                    {featured.title}
                                 </Link>
-                                <a
-                                    href={`https://wa.me/?text=${encodeURIComponent(`${featured.title} ${getShareUrl(featured.slug)}`)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label="Share featured article on WhatsApp"
-                                    title="Share on WhatsApp"
-                                    className="inline-flex items-center justify-center w-10 h-10 rounded-md border hover:bg-muted transition-colors"
-                                >
-                                    <MessageCircle className="w-4 h-4 text-green-600" />
-                                </a>
+                            </h2>
+                            <p className="text-base leading-relaxed text-muted-foreground">{excerpt(featured.content, 240)}</p>
+                            <div className="flex items-center gap-3 pt-2">
+                                <Link href={`/news/${featured.slug}`} prefetch={false} className="btn btn-primary">
+                                    {featured.video_url ? "Watch video" : "Read article"}
+                                    <ArrowRight className="btn-arrow" aria-hidden="true" />
+                                </Link>
+                                <ShareButton item={featured} />
                             </div>
                         </div>
                     </article>
 
-                    {/* ── Regular posts ── */}
-                    {visibleRegular.map((item) => (
-                        <article
-                            key={item.id}
-                            className={`bg-card border border-l-4 rounded-lg p-5 sm:p-8 hover:shadow-lg transition-shadow ${categoryStyles[item.category].border}`}
-                        >
-                            <div className="grid sm:grid-cols-[180px_1fr] gap-5 items-start">
-                                <Link href={`/news/${item.slug}`} prefetch={false} className="block group">
-                                    <div className="aspect-video overflow-hidden rounded-md bg-muted relative">
-                                        {item.video_url ? (
-                                            <>
-                                                <Image
-                                                    src={item.thumbnail
-                                                        ? getStorageUrl(item.thumbnail)
-                                                        : cloudinaryVideoThumbnail(item.video_url, 360, 202)
-                                                    }
-                                                    alt={item.title}
-                                                    fill
-                                                    sizes="(max-width: 640px) 100vw, 180px"
-                                                    className="object-cover"
-                                                    loading="lazy"
-                                                    unoptimized={!item.thumbnail}
-                                                />
-                                                <VideoPlayBadge />
-                                            </>
-                                        ) : (
-                                            <Image
-                                                src={getStorageUrl(item.thumbnail)}
-                                                alt={item.title}
-                                                fill
-                                                sizes="(max-width: 640px) 100vw, 180px"
-                                                className="object-cover"
-                                                loading="lazy"
-                                            />
-                                        )}
-                                    </div>
-                                </Link>
-
-                                <div>
-                                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mb-3">
-                                        <Calendar className="w-4 h-4" />
-                                        {formatDate(item.published_at ?? item.created_at)}
-                                        <span className="mx-1">•</span>
-                                        <span
-                                            className={`capitalize inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium ${categoryStyles[item.category].badge}`}
-                                        >
-                                            {item.category.replace("-", " ")}
-                                        </span>
-                                        {item.video_url && (
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium bg-orange-100 text-orange-700 border-orange-200">
-                                                <Play className="w-3 h-3 fill-orange-700" /> Video
-                                            </span>
-                                        )}
-                                    </div>
-                                    <h3 className="font-display font-bold text-xl text-foreground mb-2">{item.title}</h3>
-                                    <p className="text-muted-foreground mb-4">{excerpt(item.content, 140)}</p>
-                                    <div className="flex items-center gap-3">
-                                        <Link
-                                            href={`/news/${item.slug}`}
-                                            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-kama-blue-dark transition-colors"
-                                            prefetch={false}
-                                        >
-                                            {item.video_url ? "Watch Video" : "Read More"}
-                                            <ArrowRight className="w-4 h-4" />
+                    {visibleRegular.length > 0 && (
+                        <ul className="divide-y divide-border border-y border-border">
+                            {visibleRegular.map((item) => (
+                                <li key={item.id}>
+                                    <article className="group grid grid-cols-1 gap-4 py-5 wrap-anywhere sm:grid-cols-[15rem_1fr] md:grid-cols-[18rem_1fr] md:gap-6">
+                                        <Link href={`/news/${item.slug}`} prefetch={false} tabIndex={-1} aria-hidden="true" className="block">
+                                            <PostImage item={item} width={576} sizes={LIST_SIZES} />
                                         </Link>
-                                        <a
-                                            href={`https://wa.me/?text=${encodeURIComponent(`${item.title} ${getShareUrl(item.slug)}`)}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            aria-label="Share article on WhatsApp"
-                                            title="Share on WhatsApp"
-                                            className="inline-flex items-center justify-center w-8 h-8 rounded-md border hover:bg-muted transition-colors"
-                                        >
-                                            <MessageCircle className="w-4 h-4 text-green-600" />
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
-                    ))}
+                                        <div className="space-y-3">
+                                            <PostMeta item={item} />
+                                            <h3 className="display title-md">
+                                                <Link href={`/news/${item.slug}`} prefetch={false} className="hover:text-primary">
+                                                    {item.title}
+                                                </Link>
+                                            </h3>
+                                            <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">{excerpt(item.content, 150)}</p>
+                                            <div className="flex items-center gap-4 pt-1">
+                                                <Link href={`/news/${item.slug}`} prefetch={false} className="link inline-flex min-h-11 items-center gap-1.5">
+                                                    {item.video_url ? "Watch video" : "Read article"}
+                                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                                </Link>
+                                                <ShareButton item={item} />
+                                            </div>
+                                        </div>
+                                    </article>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
                     {regular.length > visibleCount && (
-                        <div className="pt-2">
-                            <button
-                                onClick={() => setVisibleCount((prev) => prev + LOAD_BATCH_SIZE)}
-                                className="px-5 py-2.5 rounded-md border text-sm font-semibold hover:bg-muted transition-colors"
-                            >
-                                Load More
+                        <div className="text-center">
+                            <button type="button" onClick={() => setVisibleCount((prev) => prev + LOAD_BATCH_SIZE)} className="btn btn-outline">
+                                Load more
                             </button>
                         </div>
                     )}
