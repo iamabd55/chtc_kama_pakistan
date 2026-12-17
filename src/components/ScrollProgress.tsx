@@ -48,7 +48,7 @@ const ScrollProgress = () => {
                 className="h-full origin-left will-change-transform"
                 style={{
                     transform: "scaleX(0)",
-                    background: "linear-gradient(90deg, hsl(211, 99%, 32%), hsl(27, 63%, 43%), hsl(35, 80%, 55%))",
+                    background: "hsl(var(--kama-gold))",
                 }}
             />
         </div>
