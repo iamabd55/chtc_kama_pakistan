@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import FormStatus, { FieldError } from "@/components/site/FormStatus";
 
 type FormValues = {
     full_name: string;
@@ -58,6 +60,11 @@ export default function ProductInquiryForm({
     productSlug,
     returnUrl,
 }: ProductInquiryFormProps) {
+    const router = useRouter();
+    const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(() => () => {
+        if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    }, []);
     const [values, setValues] = useState<FormValues>(emptyValues);
     const [touched, setTouched] = useState<Partial<Record<keyof FormValues, boolean>>>({});
     const [errors, setErrors] = useState<FieldErrors>({});
@@ -154,8 +161,8 @@ export default function ProductInquiryForm({
             
             // Auto-redirect to tracker after 3 seconds
             if (ref) {
-                setTimeout(() => {
-                    window.location.href = `/track-inquiry?ref=${encodeURIComponent(ref)}`;
+                redirectTimer.current = setTimeout(() => {
+                    router.push(`/track-inquiry?ref=${encodeURIComponent(ref)}`);
                 }, 3000);
             }
         } catch {
@@ -165,122 +172,120 @@ export default function ProductInquiryForm({
         }
     };
 
+    const describedBy = (field: keyof FormValues, extra?: string) =>
+        [visibleErrors[field] ? `${field}-error` : null, extra].filter(Boolean).join(" ") || undefined;
+
     return (
-        <form method="post" action="/api/inquiries/product" className="space-y-5 md:space-y-6" noValidate onSubmit={handleSubmit}>
+        <form method="post" action="/api/inquiries/product" className="space-y-4" noValidate onSubmit={handleSubmit}>
             <input type="hidden" name="product_id" value={productId} />
             <input type="hidden" name="product_slug" value={productSlug} />
             <input type="hidden" name="return_url" value={returnUrl} />
 
             {success && (
-                <div className="rounded-md border border-green-500/30 bg-green-500/10 px-4 py-3 text-green-700">
-                    <p className="font-semibold text-base mb-3">{success}</p>
+                <FormStatus kind="success" title={success}>
                     {reference && (
-                        <Link href={`/track-inquiry?ref=${encodeURIComponent(reference)}`} className="inline-block px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-md text-sm transition-colors">
-                            Go to Tracker →
+                        <Link href={`/track-inquiry?ref=${encodeURIComponent(reference)}`} className="link inline-flex min-h-11 items-center">
+                            Go to tracker
                         </Link>
                     )}
-                </div>
+                </FormStatus>
             )}
 
-            {serverError && (
-                <div className="rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700">
-                    {serverError}
-                </div>
-            )}
+            {serverError && <FormStatus kind="error" title={serverError} />}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
+                    <label htmlFor="pi-full_name" className="field-label">Full name *</label>
                     <input
+                        id="pi-full_name"
                         name="full_name"
                         type="text"
+                        autoComplete="name"
                         value={values.full_name}
                         onChange={(e) => setFieldValue("full_name", e.target.value)}
                         onBlur={() => setTouched((prev) => ({ ...prev, full_name: true }))}
                         required
-                        placeholder="Full Name *"
-                        className="w-full px-4 py-3.5 border rounded-lg bg-background text-foreground text-sm"
+                        aria-invalid={Boolean(visibleErrors.full_name)}
+                        aria-describedby={describedBy("full_name")}
+                        className="field"
                     />
-                    {visibleErrors.full_name && (
-                        <p className="mt-1.5 text-xs text-red-600">{visibleErrors.full_name}</p>
-                    )}
+                    {visibleErrors.full_name && <FieldError id="full_name-error">{visibleErrors.full_name}</FieldError>}
                 </div>
 
                 <div>
+                    <label htmlFor="pi-phone" className="field-label">Phone *</label>
                     <input
+                        id="pi-phone"
                         name="phone"
                         type="tel"
+                        autoComplete="tel"
                         value={values.phone}
                         onChange={(e) => setFieldValue("phone", e.target.value.replace(/\D/g, "").slice(0, 11))}
                         onBlur={() => setTouched((prev) => ({ ...prev, phone: true }))}
                         required
                         inputMode="numeric"
-                        placeholder="Phone *"
-                        className="w-full px-4 py-3.5 border rounded-lg bg-background text-foreground text-sm"
+                        aria-invalid={Boolean(visibleErrors.phone)}
+                        aria-describedby={describedBy("phone", "phone-hint")}
+                        className="field"
                     />
-                    {visibleErrors.phone ? (
-                        <p className="mt-1.5 text-xs text-red-600">{visibleErrors.phone}</p>
-                    ) : (
-                        <p className="mt-1.5 text-xs text-muted-foreground">Use 11 digits (03XXXXXXXXX)</p>
-                    )}
+                    {visibleErrors.phone && <FieldError id="phone-error">{visibleErrors.phone}</FieldError>}
+                    <p id="phone-hint" className="mt-1.5 text-sm text-muted-foreground">Use 11 digits, for example 03001234567.</p>
                 </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
                 <div>
+                    <label htmlFor="pi-email" className="field-label">Email</label>
                     <input
+                        id="pi-email"
                         name="email"
                         type="email"
+                        autoComplete="email"
                         value={values.email}
                         onChange={(e) => setFieldValue("email", e.target.value)}
                         onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
-                        placeholder="Email"
-                        className="w-full px-4 py-3.5 border rounded-lg bg-background text-foreground text-sm"
+                        aria-invalid={Boolean(visibleErrors.email)}
+                        aria-describedby={describedBy("email")}
+                        className="field"
                     />
-                    {visibleErrors.email && (
-                        <p className="mt-1.5 text-xs text-red-600">{visibleErrors.email}</p>
-                    )}
+                    {visibleErrors.email && <FieldError id="email-error">{visibleErrors.email}</FieldError>}
                 </div>
 
                 <div>
+                    <label htmlFor="pi-city" className="field-label">City *</label>
                     <input
+                        id="pi-city"
                         name="city"
                         type="text"
+                        autoComplete="address-level2"
                         value={values.city}
                         onChange={(e) => setFieldValue("city", e.target.value)}
                         onBlur={() => setTouched((prev) => ({ ...prev, city: true }))}
                         required
-                        placeholder="City *"
-                        className="w-full px-4 py-3.5 border rounded-lg bg-background text-foreground text-sm"
+                        aria-invalid={Boolean(visibleErrors.city)}
+                        aria-describedby={describedBy("city")}
+                        className="field"
                     />
-                    {visibleErrors.city && (
-                        <p className="mt-1.5 text-xs text-red-600">{visibleErrors.city}</p>
-                    )}
+                    {visibleErrors.city && <FieldError id="city-error">{visibleErrors.city}</FieldError>}
                 </div>
             </div>
 
             <div>
+                <label htmlFor="pi-message" className="field-label">Your requirement</label>
                 <textarea
+                    id="pi-message"
                     name="message"
-                    rows={5}
+                    rows={3}
                     value={values.message}
                     onChange={(e) => setFieldValue("message", e.target.value)}
-                    placeholder="Your requirement"
-                    className="w-full px-4 py-3.5 border rounded-lg bg-background text-foreground text-sm"
+                    className="field"
                 />
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 pt-1 md:pt-2">
-                <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full sm:w-auto sm:px-9 py-3.5 bg-primary text-primary-foreground font-display font-semibold text-xs uppercase tracking-wider rounded-md hover:bg-kama-blue-dark transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                    {submitting ? "Submitting..." : "Submit Inquiry"}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <button type="submit" disabled={submitting} className="btn btn-primary w-full sm:w-auto">
+                    {submitting ? "Submitting..." : "Submit inquiry"}
                 </button>
-                <Link href={`/get-quote?product=${productSlug}`}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 border border-primary/40 rounded-md text-primary text-xs font-display font-semibold uppercase tracking-wider hover:bg-primary/5 transition-colors"
-                 prefetch={false}>
-                    Prefer Pricing? Get a Quote
+                <Link href={`/get-quote?product=${productSlug}`} className="btn btn-outline w-full sm:w-auto" prefetch={false}>
+                    Prefer pricing? Get a quote
                 </Link>
             </div>
         </form>
