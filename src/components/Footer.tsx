@@ -1,212 +1,146 @@
-"use client";
-
-import { memo } from "react";
 import Link from "next/link";
-import { Phone, Mail, MapPin, Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import type { PublicSiteSettings } from "@/hooks/useSiteSettings";
-import type { LucideIcon } from "lucide-react";
+import { Facebook, Mail, MapPin, Phone, Instagram, LinkedIn, YouTube, type SiteIcon } from "@/components/site/icons";
+import type { PublicSiteSettings } from "@/lib/siteSettings";
+import type { SiteContent } from "@/lib/siteContent";
 
-const ease = [0.25, 0.4, 0, 1] as const;
-
-interface FooterProps {
-  settings?: PublicSiteSettings;
-}
-
-const Footer = ({ settings }: FooterProps) => {
-  const phone = settings?.officePhone ?? "+92 300 8665 060";
-  const phoneHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
-  const email = settings?.supportEmail ?? "izhar@alnasirmotors.com";
-  const officeAddress = settings?.officeAddress ?? "Al Nasir Motors Pakistan, Lahore, Punjab, Pakistan";
-  const tagline = settings?.companyTagline ?? "Driven by Al Nasir Motors";
-  const footerText = settings?.footerText ?? "© 2027 Al Nasir Motors Pakistan. All rights reserved.";
-  const socialLinks = settings?.socialLinks ?? {};
-  const socialItems: { key: string; label: string; icon: LucideIcon }[] = [
+const SOCIALS: { key: string; label: string; icon: SiteIcon }[] = [
     { key: "facebook", label: "Facebook", icon: Facebook },
     { key: "instagram", label: "Instagram", icon: Instagram },
-    { key: "linkedin", label: "LinkedIn", icon: Linkedin },
-    { key: "youtube", label: "YouTube", icon: Youtube },
-  ].filter((item) => Boolean(socialLinks[item.key]));
+    { key: "linkedin", label: "LinkedIn", icon: LinkedIn },
+    { key: "youtube", label: "YouTube", icon: YouTube },
+];
 
-  return (
-    <footer className="relative overflow-hidden bg-[linear-gradient(150deg,#012347_0%,#013466_42%,#0153A8_100%)] text-white">
-      <div className="pointer-events-none absolute inset-0 opacity-[0.14] [background-image:linear-gradient(rgba(255,255,255,0.16)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.16)_1px,transparent_1px)] [background-size:70px_70px]" />
-      <div className="pointer-events-none absolute -right-28 -top-20 h-80 w-80 rounded-full bg-[#FF8622]/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+const LINK_GROUPS = [
+    {
+        title: "Vehicles",
+        links: [
+            { label: "Products", href: "/products" },
+            { label: "CHTC brands", href: "/brands" },
+            { label: "Fabrication", href: "/fabrication" },
+            { label: "Get a quote", href: "/get-quote" },
+        ],
+    },
+    {
+        title: "Support",
+        links: [
+            { label: "Find a dealer", href: "/find-dealer" },
+            { label: "After sales", href: "/after-sales" },
+            { label: "Track an inquiry", href: "/track-inquiry" },
+            { label: "Contact", href: "/contact" },
+        ],
+    },
+    {
+        title: "Company",
+        wideOnMobile: true,
+        links: [
+            { label: "About", href: "/about" },
+            { label: "Quality and certifications", href: "/about/certifications" },
+            { label: "News and events", href: "/news" },
+            { label: "Gallery", href: "/gallery" },
+            { label: "Testimonials", href: "/testimonials" },
+            { label: "Careers", href: "/careers" },
+        ],
+    },
+];
 
-      <div className="container relative py-16 md:py-20">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
-          <motion.div
-            className="lg:col-span-5"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6, delay: 0, ease }}
-          >
-            <div className="relative mb-6 h-16 w-52 overflow-hidden md:h-20 md:w-64">
-              <Image
-                src="/images/al-nasir-logo-white.webp"
-                alt="Al Nasir Motors"
-                fill
-                className="object-contain object-left"
-                sizes="(max-width: 768px) 13rem, 16rem"
-                loading="lazy"
-              />
-            </div>
+interface FooterProps {
+    settings: PublicSiteSettings;
+    content: SiteContent["global"];
+}
 
-            <p className="mb-3 text-xs font-display font-semibold uppercase tracking-[0.32em] text-[#FFBB82]">
-              {tagline}
-            </p>
-            <p className="max-w-xl text-[15px] leading-relaxed text-white/82">
-              Al Nasir Motors Pakistan is your trusted partner for commercial mobility, delivering dependable trucks, vans, buses, and special-purpose vehicles for modern business needs.
-            </p>
+const Footer = ({ settings, content }: FooterProps) => {
+    const socials = SOCIALS.filter((item) => settings.socialLinks[item.key]);
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href="/get-quote"
-                className="inline-flex items-center rounded-lg bg-[#FF8622] px-4 py-2.5 text-xs font-display font-bold uppercase tracking-[0.13em] text-white transition-all duration-300 hover:scale-[1.03] hover:brightness-105"
-              >
-                Get a Quote
-              </Link>
-              <Link
-                href="/find-dealer"
-                prefetch={false}
-                className="inline-flex items-center rounded-lg border border-white/30 bg-white/5 px-4 py-2.5 text-xs font-display font-bold uppercase tracking-[0.13em] text-white transition-all duration-300 hover:scale-[1.03] hover:bg-white/10"
-              >
-                Find Dealer
-              </Link>
-            </div>
-          </motion.div>
-
-          <motion.div
-            className="lg:col-span-2"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6, delay: 0.1, ease }}
-          >
-            <h4 className="mb-4 font-display text-sm font-bold uppercase tracking-[0.2em] text-white">Quick Links</h4>
-            <ul className="space-y-2.5 text-sm text-white/75">
-              {[
-                { label: "Products", href: "/products" },
-                { label: "Find a Dealer", href: "/find-dealer" },
-                { label: "After Sales", href: "/after-sales" },
-                { label: "Get a Quote", href: "/get-quote" },
-                { label: "Track Inquiry", href: "/track-inquiry" },
-                { label: "Testimonials", href: "/testimonials" },
-                { label: "Admin Panel", href: "/admin/dashboard" },
-                { label: "Careers", href: "/careers" },
-              ].map((link) => (
-                <li key={link.label}>
-                  <Link href={link.href} prefetch={false} className="transition-all duration-300 hover:translate-x-1 hover:text-white">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-
-          <motion.div
-            className="lg:col-span-2"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6, delay: 0.2, ease }}
-          >
-            <h4 className="mb-4 font-display text-sm font-bold uppercase tracking-[0.2em] text-white">Company</h4>
-            <ul className="space-y-2.5 text-sm text-white/75">
-              {[
-                { label: "About Al Nasir Motors", href: "/about" },
-                { label: "CHTC Brands", href: "/brands" },
-                { label: "Quality & Certifications", href: "/about/certifications" },
-                { label: "News & Events", href: "/news" },
-                { label: "Gallery", href: "/gallery" },
-                { label: "Testimonials", href: "/testimonials" },
-                { label: "Admin Panel", href: "/admin/dashboard" },
-              ].map((link) => (
-                <li key={link.label}>
-                  <Link href={link.href} prefetch={false} className="transition-all duration-300 hover:translate-x-1 hover:text-white">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-
-          <motion.div
-            className="lg:col-span-3"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6, delay: 0.3, ease }}
-          >
-            <h4 className="mb-4 font-display text-sm font-bold uppercase tracking-[0.2em] text-white">Contact Us</h4>
-            <ul className="space-y-3 text-sm text-white/78">
-              <li className="flex items-start gap-2.5">
-                <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/10 text-[#FFBB82]">
-                  <MapPin className="h-3.5 w-3.5" />
-                </span>
-                <span>{officeAddress}</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/10 text-[#FFBB82]">
-                  <Phone className="h-3.5 w-3.5" />
-                </span>
-                <a href={phoneHref} className="transition-colors duration-300 hover:text-white">
-                  {phone}
-                </a>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/10 text-[#FFBB82]">
-                  <Mail className="h-3.5 w-3.5" />
-                </span>
-                <a href={`mailto:${email}`} className="transition-colors duration-300 hover:text-white">
-                  {email}
-                </a>
-              </li>
-            </ul>
-
-            {socialItems.length > 0 && (
-              <div className="mt-6 border-t border-white/15 pt-4">
-                <p className="mb-2 text-[11px] uppercase tracking-[0.22em] text-white/70">Follow Us</p>
-                <div className="flex flex-wrap gap-2.5 text-xs">
-                  {socialItems.map((item) => (
-                    <a
-                      key={item.key}
-                      href={socialLinks[item.key]}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-3 py-1.5 text-white/80 transition-all duration-300 hover:border-[#FFBB82]/70 hover:bg-white/10 hover:text-white"
-                    >
-                      <item.icon className="h-3.5 w-3.5" />
-                      {item.label}
-                    </a>
-                  ))}
+    return (
+        <footer className="border-t border-border bg-tint">
+            <div className="container grid gap-6 py-8 xl:grid-cols-[1fr_2.2fr] xl:gap-10">
+                <div>
+                    <Image
+                        src="/images/al-nasir-logo.webp"
+                        alt="Al Nasir Motors"
+                        width={192}
+                        height={60}
+                        loading="lazy"
+                        className="h-12 w-auto md:h-14"
+                    />
+                    <p className="title-sm mt-2">{settings.companyTagline}</p>
+                    {content.companyBlurb && (
+                        <p className="mt-2 max-w-2xl text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground">
+                            {content.companyBlurb}
+                        </p>
+                    )}
+                    {socials.length > 0 && (
+                        <ul className="mt-4 flex gap-2">
+                            {socials.map(({ key, label, icon: Icon }) => (
+                                <li key={key}>
+                                    <a
+                                        href={settings.socialLinks[key]}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={label}
+                                        className="grid h-11 w-11 place-items-center rounded-[4px] bg-primary text-white transition-colors hover:bg-kama-blue-dark"
+                                    >
+                                        <Icon className="h-5 w-5" aria-hidden="true" />
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
-              </div>
-            )}
-          </motion.div>
-        </div>
-      </div>
 
-      <div className="relative border-t border-white/15 bg-black/15">
-        <div className="container flex flex-col items-center justify-between gap-3 py-4 text-xs text-white/60 md:flex-row">
-          <p>{footerText}</p>
-          <div className="flex items-center gap-4">
-            <Link href="/privacy" className="transition-colors duration-300 hover:text-white" prefetch={false}>
-              Privacy Policy
-            </Link>
-            <span className="h-1 w-1 rounded-full bg-white/35" />
-            <Link href="/terms" className="transition-colors duration-300 hover:text-white" prefetch={false}>
-              Terms of Service
-            </Link>
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
+                <div className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-[1fr_1fr_1.2fr_1.6fr]">
+                    {LINK_GROUPS.map((group) => (
+                        <div key={group.title} className={group.wideOnMobile ? "max-md:col-span-2" : undefined}>
+                            <h2 className="title-sm">{group.title}</h2>
+                            <ul className={`mt-1 text-[0.9375rem] ${group.wideOnMobile ? "max-md:grid max-md:grid-cols-2 max-md:gap-x-4" : ""}`}>
+                                {group.links.map((link) => (
+                                    <li key={link.href}>
+                                        <Link
+                                            href={link.href}
+                                            prefetch={false}
+                                            className="inline-flex min-h-11 items-center py-1 text-muted-foreground hover:text-primary hover:underline"
+                                        >
+                                            {link.label}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                    <address className="col-span-2 min-w-0 not-italic wrap-anywhere md:col-span-1">
+                        <h2 className="title-sm">Visit or call</h2>
+                        <div className="mt-3 text-[0.9375rem] text-muted-foreground">
+                            <p className="flex gap-2.5 text-pretty"><MapPin className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{settings.officeAddress}</p>
+                            <p>
+                                <a href={`tel:${settings.officePhone.replace(/[^+\d]/g, "")}`} className="inline-flex min-h-11 items-center gap-2.5 hover:text-primary hover:underline">
+                                    <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                                    {settings.officePhone}
+                                </a>
+                            </p>
+                            <p>
+                                <a href={`mailto:${settings.supportEmail}`} className="inline-flex min-h-11 max-w-full items-center gap-2.5 hover:text-primary hover:underline">
+                                    <Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                                    {settings.supportEmail}
+                                </a>
+                            </p>
+                        </div>
+                    </address>
+                </div>
+            </div>
+
+            <div className="border-t border-border">
+                <div className="container flex flex-col gap-1 py-2 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between md:pr-24 2xl:pr-8">
+                    <p>{settings.footerText}</p>
+                    <div className="flex flex-wrap gap-x-4 max-md:pr-14">
+                        <Link href="/privacy" prefetch={false} className="inline-flex min-h-11 items-center hover:text-primary hover:underline">Privacy policy</Link>
+                        <Link href="/terms" prefetch={false} className="inline-flex min-h-11 items-center hover:text-primary hover:underline">Terms of service</Link>
+                        <Link href="/admin/dashboard" prefetch={false} className="inline-flex min-h-11 items-center hover:text-primary hover:underline">Admin panel</Link>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    );
 };
 
-export default memo(Footer);
-
+export default Footer;

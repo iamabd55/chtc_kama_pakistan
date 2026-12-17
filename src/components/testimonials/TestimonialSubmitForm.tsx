@@ -1,28 +1,29 @@
 "use client";
 
+import type { SiteContent } from "@/lib/siteContent";
 import { useState } from "react";
-import { Star, Send, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Send, Star } from "@/components/site/icons";
+import FormStatus from "@/components/site/FormStatus";
 import { cn } from "@/lib/utils";
 
 interface TestimonialSubmitFormProps {
     initialError?: string | null;
     initialSuccess?: boolean;
     compact?: boolean;
+    copy: SiteContent["messages"]["review"];
 }
 
 export default function TestimonialSubmitForm({
     initialError = null,
     initialSuccess = false,
     compact = false,
+    copy,
 }: TestimonialSubmitFormProps) {
     const [customerName, setCustomerName] = useState("");
     const [customerTitle, setCustomerTitle] = useState("");
     const [company, setCompany] = useState("");
     const [content, setContent] = useState("");
     const [rating, setRating] = useState<number | null>(5);
-    const [hoverRating, setHoverRating] = useState<number | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(initialError);
     const [success, setSuccess] = useState(initialSuccess);
@@ -67,111 +68,89 @@ export default function TestimonialSubmitForm({
 
     if (success) {
         return (
-            <div
-                className={cn(
-                    "rounded-2xl border border-emerald-200 bg-emerald-50/80 p-8 text-center",
-                    compact && "p-6"
-                )}
-            >
-                <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-emerald-600" />
-                <h3 className="font-display text-lg font-bold text-foreground mb-2">
-                    Thank you for your feedback
-                </h3>
-                <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                    Your review has been submitted. Our team will verify it shortly; approved reviews appear on the website.
+            <FormStatus kind="success" title={copy.thanksTitle}>
+                <p className="text-muted-foreground">
+                    {copy.thanksText}
                 </p>
-            </div>
+            </FormStatus>
         );
     }
 
-    const displayRating = hoverRating ?? rating;
-
     return (
-        <form
-            onSubmit={handleSubmit}
-            className={cn(
-                "rounded-2xl border bg-card p-6 md:p-8 shadow-sm space-y-4",
-                compact && "p-5"
-            )}
-        >
+        <form onSubmit={handleSubmit} className={cn("panel space-y-4 p-4 md:p-6", compact && "p-5")}>
             {!compact && (
-                <div className="mb-2">
-                    <h3 className="font-display text-xl font-bold text-foreground">Share your experience</h3>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        Tell us about your fleet, service, or purchase experience with Al Nasir Motors.
+                <div>
+                    <h2 className="display title-md">{copy.title}</h2>
+                    <p className="mt-2 text-muted-foreground">
+                        {copy.text}
                     </p>
                 </div>
             )}
 
-            {error && (
-                <p className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
-                    {error}
-                </p>
-            )}
+            {error && <FormStatus kind="error" title={error} />}
 
             <div className={cn("grid gap-4", compact ? "grid-cols-1" : "sm:grid-cols-2")}>
-                <Input
-                    required
-                    placeholder="Your name *"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                />
-                <Input
-                    placeholder="Company (optional)"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                />
-            </div>
-
-            <Input
-                placeholder="Your role / title (optional)"
-                value={customerTitle}
-                onChange={(e) => setCustomerTitle(e.target.value)}
-            />
-
-            <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                    Your rating
-                </p>
-                <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((value) => (
-                        <button
-                            key={value}
-                            type="button"
-                            aria-label={`Rate ${value} stars`}
-                            className="p-0.5 transition-transform hover:scale-110"
-                            onMouseEnter={() => setHoverRating(value)}
-                            onMouseLeave={() => setHoverRating(null)}
-                            onClick={() => setRating(value)}
-                        >
-                            <Star
-                                className={cn(
-                                    "h-6 w-6",
-                                    displayRating && value <= displayRating
-                                        ? "fill-amber-400 text-amber-400"
-                                        : "text-muted-foreground/40"
-                                )}
-                            />
-                        </button>
-                    ))}
+                <div>
+                    <label htmlFor="review-name" className="field-label">Your name</label>
+                    <input id="review-name" required autoComplete="name" className="field" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                </div>
+                <div>
+                    <label htmlFor="review-company" className="field-label">Company (optional)</label>
+                    <input id="review-company" autoComplete="organization" className="field" value={company} onChange={(e) => setCompany(e.target.value)} />
                 </div>
             </div>
 
-            <textarea
-                required
-                minLength={20}
-                maxLength={2000}
-                rows={compact ? 4 : 5}
-                placeholder="Describe your experience (min. 20 characters) *"
-                className="w-full border rounded-lg px-3 py-2.5 text-sm resize-y min-h-[100px]"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-            />
+            <div>
+                <label htmlFor="review-title" className="field-label">Your role or title (optional)</label>
+                <input id="review-title" autoComplete="organization-title" className="field" value={customerTitle} onChange={(e) => setCustomerTitle(e.target.value)} />
+            </div>
 
-            <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
-                <Send className="w-4 h-4 mr-2" />
-                {submitting ? "Submitting…" : "Submit review"}
-            </Button>
+            <fieldset>
+                <legend className="field-label">Your rating</legend>
+                <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map((value) => (
+                        <label key={value} className="relative grid size-11 cursor-pointer place-items-center">
+                            <input
+                                type="radio"
+                                name="rating"
+                                value={value}
+                                checked={rating === value}
+                                onChange={() => setRating(value)}
+                                className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                                aria-label={`${value} ${value === 1 ? "star" : "stars"}`}
+                            />
+                            <Star
+                                className={cn(
+                                    "h-8 w-8 rounded-[4px] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary",
+                                    rating && value <= rating ? "fill-kama-gold text-kama-gold" : "text-input"
+                                )}
+                                aria-hidden="true"
+                            />
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+
+            <div>
+                <label htmlFor="review-content" className="field-label">Describe your experience</label>
+                <textarea
+                    id="review-content"
+                    required
+                    minLength={20}
+                    maxLength={2000}
+                    rows={compact ? 4 : 5}
+                    className="field min-h-[7rem] resize-y"
+                    aria-describedby="review-content-hint"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                />
+                <p id="review-content-hint" className="mt-1.5 text-sm text-muted-foreground">At least 20 characters.</p>
+            </div>
+
+            <button type="submit" disabled={submitting} className="btn btn-primary w-full sm:w-auto">
+                <Send aria-hidden="true" />
+                {submitting ? "Submitting..." : "Submit review"}
+            </button>
         </form>
     );
 }

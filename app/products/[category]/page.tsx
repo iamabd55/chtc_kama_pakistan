@@ -1,8 +1,12 @@
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import Link from "next/link";
-import { ChevronRight, ArrowLeft } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight } from "@/components/site/icons";
 import { notFound } from "next/navigation";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
-import type { Category, Product } from "@/lib/supabase/types";
+import type { Category } from "@/lib/supabase/types";
+import PageHero from "@/components/site/PageHero";
+import { getStorageUrl } from "@/lib/supabase/storage";
 import CategoryProductGrid from "@/components/products/CategoryProductGrid";
 import { buildPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -59,67 +63,61 @@ export default async function ProductCategoryPage({ params }: PageProps) {
     if (!categoryData) notFound();
     const category = categoryData as Category;
 
+    const { emptyCategory } = await getSiteContent("messages");
     const { data: productsData } = await supabase
         .from("products")
-        .select("*")
+        .select("id, name, slug, brand, category_id, thumbnail, short_description, model_year, is_featured, created_at")
         .eq("category_id", category.id)
         .eq("is_active", true)
         .neq("brand", "joylong")
         .order("created_at", { ascending: false });
 
-    const products = (productsData ?? []) as Product[];
+    const products = productsData ?? [];
 
     return (
         <>
-            {/* Hero banner */}
-            <section className="py-14 md:py-20 bg-kama-gradient relative overflow-hidden">
-                <div className="absolute -top-20 -right-20 w-72 h-72 bg-white/5 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-white/5 rounded-full blur-3xl pointer-events-none" />
-
-                <div className="container relative z-10">
-                    <Link href="/products" className="inline-flex items-center gap-1.5 text-primary-foreground/60 hover:text-primary-foreground text-sm mb-6 transition-colors">
-                        <ArrowLeft className="w-4 h-4" />
-                        All Products
-                    </Link>
-                    <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-                        <div>
-                            <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold text-primary-foreground tracking-tight mb-3">
-                                {category.name}
-                            </h1>
-                            {category.description && (
-                                <p className="text-primary-foreground/70 max-w-xl text-base md:text-lg leading-relaxed">
-                                    {category.description}
-                                </p>
-                            )}
+            <PageHero
+                title={category.name}
+                text={category.description}
+                back={{ href: "/products", label: "All products" }}
+                meta={<span>{products.length} vehicle{products.length !== 1 ? "s" : ""}</span>}
+                aside={
+                    category.image ? (
+                        <div className="relative aspect-video max-h-64 w-full overflow-hidden rounded-[8px] border border-border bg-white">
+                            <Image
+                                src={getStorageUrl(category.image)}
+                                alt=""
+                                fill
+                                className="object-contain p-3"
+                                sizes="(max-width: 1023px) min(92vw, 456px), 456px"
+                                fetchPriority="high"
+                                preload
+                            />
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                            <span className="bg-white/15 backdrop-blur-sm text-primary-foreground font-display font-bold text-sm px-4 py-2 rounded-full">
-                                {products.length} Vehicle{products.length !== 1 ? "s" : ""}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </section>
+                    ) : undefined
+                }
+            />
 
-            {/* Products */}
-            <section className="py-12 md:py-20">
+            <section className="section-sm pt-8 md:pt-10">
                 <div className="container">
                     {products.length === 0 ? (
-                        <div className="text-center py-20">
-                            <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-                                <ChevronRight className="w-8 h-8 text-primary" />
-                            </div>
-                            <h2 className="text-2xl font-display font-bold text-foreground mb-3">Products Coming Soon</h2>
-                            <p className="text-muted-foreground max-w-md mx-auto mb-6">
-                                We&apos;re preparing our {category.name.toLowerCase()} catalog. Check back soon or contact us for immediate inquiries.
+                        <div className="py-10 text-center">
+                            <h2 className="display title-md">{emptyCategory.title}</h2>
+                            <p className="mx-auto mt-3 max-w-md text-muted-foreground">
+                                {emptyCategory.text.replace("{name}", category.name)}
                             </p>
-                            <Link href="/contact" className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-display font-semibold text-sm uppercase tracking-wider rounded-sm hover:bg-kama-blue-dark transition-colors" prefetch={false}>
-                                Contact Us
-                                <ChevronRight className="w-4 h-4" />
+                            <Link href="/contact" className="btn btn-primary mt-6" prefetch={false}>
+                                Contact us
+                                <ArrowRight className="btn-arrow" aria-hidden="true" />
                             </Link>
                         </div>
                     ) : (
-                        <CategoryProductGrid products={products} categorySlug={slug} />
+                        <CategoryProductGrid
+                            hasCategoryImage={Boolean(category.image)}
+                            products={products}
+                            categorySlug={slug}
+                            categoryName={category.name}
+                        />
                     )}
                 </div>
             </section>

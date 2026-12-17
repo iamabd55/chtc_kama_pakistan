@@ -1,41 +1,19 @@
-import dynamic from "next/dynamic";
-import HeroSection from "@/components/home/HeroSection";
-import VehiclesSection from "@/components/home/VehiclesSection";
+import HeroSection, { type HeroSlide } from "@/components/home/HeroSection";
+import RangeSection, { type RangeCategory } from "@/components/home/RangeSection";
+import ClientLogos from "@/components/site/ClientLogos";
+import BrandsSection from "@/components/home/BrandsSection";
+import WhySection from "@/components/home/WhySection";
+import FabricationSection from "@/components/home/FabricationSection";
+import CTASection from "@/components/home/CTASection";
+import TestimonialsSection from "@/components/testimonials/TestimonialsSection";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import { getStorageUrl } from "@/lib/supabase/storage";
 import { getPublicSiteSettings } from "@/lib/supabase/publicSettings";
-import { fetchApprovedTestimonials } from "@/lib/testimonials";
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
+import { fetchClients } from "@/lib/leadership";
+import { getHomeDealers, getNavigation, getTestimonials } from "@/lib/public-data";
 
 export const revalidate = 300;
-
-const StatsSection = dynamic(() => import("@/components/home/StatsSection"), {
-    loading: () => <div className="h-[320px] bg-[#0364CE]" aria-hidden="true" />,
-});
-
-const WhyKamaSection = dynamic(() => import("@/components/home/WhyKamaSection"), {
-    loading: () => <div className="h-[520px] bg-muted/50" aria-hidden="true" />,
-});
-
-const BrandsSection = dynamic(() => import("@/components/home/BrandsSection"), {
-    loading: () => <div className="h-[640px] bg-background" aria-hidden="true" />,
-});
-
-const FabricationSection = dynamic(() => import("@/components/home/FabricationSection"), {
-    loading: () => <div className="h-[620px] bg-muted/30" aria-hidden="true" />,
-});
-
-const CTASection = dynamic(() => import("@/components/home/CTASection"), {
-    loading: () => <div className="h-[360px] bg-[#0364CE]" aria-hidden="true" />,
-});
-
-const TestimonialsSection = dynamic(() => import("@/components/testimonials/TestimonialsSection"), {
-    loading: () => <div className="h-[480px] bg-background" aria-hidden="true" />,
-});
-
-type HeroSlideSettingsItem = {
-    imageUrl?: string;
-    title?: string;
-};
 
 const resolveHeroImage = (value: string) => {
     if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("/")) {
@@ -48,47 +26,73 @@ const resolveHeroImage = (value: string) => {
     return getStorageUrl(value);
 };
 
-export default async function HomePage() {
-    const supabase = createPublicServerClient();
+/** Photos in the "hero" storage folder stand in until slides are added in Admin > Site Settings. */
+async function fetchStorageSlides(): Promise<HeroSlide[]> {
+    const { data } = await createPublicServerClient()
+        .storage.from("images")
+        .list("hero", { sortBy: { column: "name", order: "asc" } });
 
-    const [settings, { data: heroFiles }, testimonials] = await Promise.all([
+    return (data ?? [])
+        .filter((file) => !file.name.startsWith("."))
+        .map((file) => ({
+            src: getStorageUrl(`hero/${file.name}`),
+            alt: `Al Nasir Motors, ${file.name.replace(/\.[^.]+$/, "").replace(/-/g, " ")}`,
+            title: "",
+            subtitle: "",
+            ctaText: "",
+            ctaLink: "",
+        }));
+}
+
+export default async function HomePage() {
+    const [settings, home, labels, fabrication, categoryRows, dealers, testimonials, clients] = await Promise.all([
         getPublicSiteSettings(),
-        supabase.storage
-            .from("images")
-            .list("hero", { sortBy: { column: "name", order: "asc" } }),
-        fetchApprovedTestimonials(supabase, 3),
+        getSiteContent("home"),
+        getSiteContent("global"),
+        getSiteContent("fabrication"),
+        getNavigation().catch(() => []),
+        getHomeDealers().catch(() => []),
+        getTestimonials(3).catch(() => []),
+        fetchClients(),
     ]);
 
-    const configuredSlides = (settings?.hero_slides ?? []) as HeroSlideSettingsItem[];
-    const heroSlidesFromSettings = configuredSlides
+    const configuredSlides: HeroSlide[] = (settings?.hero_slides ?? [])
         .filter((slide) => Boolean(slide?.imageUrl))
-        .map((slide, idx) => ({
-            src: resolveHeroImage(String(slide.imageUrl)),
-            alt: slide.title || `Al Nasir Motors Hero Slide ${idx + 1}`,
+        .map((slide, index) => ({
+            src: resolveHeroImage(slide.imageUrl),
+            alt: slide.title || `Al Nasir Motors commercial vehicles, photo ${index + 1}`,
+            title: slide.title ?? "",
+            subtitle: slide.subtitle ?? "",
+            ctaText: slide.ctaText ?? "",
+            ctaLink: slide.ctaLink ?? "",
         }));
 
-    const heroSlidesFromStorage = (heroFiles ?? [])
-        .filter((f) => !f.name.startsWith("."))  // exclude hidden/placeholder files
-        .map((f) => ({
-            src: getStorageUrl(`hero/${f.name}`),
-            alt: `Al Nasir Motors - ${f.name.replace(/\.[^.]+$/, "").replace(/-/g, " ")}`,
-        }));
+    const slides = configuredSlides.length > 0 ? configuredSlides : await fetchStorageSlides();
 
-    const heroSlides = heroSlidesFromSettings.length > 0 ? heroSlidesFromSettings : heroSlidesFromStorage;
+    const categories: RangeCategory[] = (categoryRows ?? [])
+        .map(({ products, ...category }) => ({
+            ...category,
+            count: products.filter((product) => product.is_active && product.brand !== "joylong").length,
+        }))
+        .filter((category) => category.count > 0);
 
     return (
         <>
-            <HeroSection slides={heroSlides} />
-            <VehiclesSection />
-            <StatsSection />
-            <WhyKamaSection />
-            <BrandsSection />
-            <FabricationSection />
-            <CTASection />
+            <HeroSection slides={slides} content={home} categories={categories.map(({ name, slug }) => ({ name, slug }))} />
+            <ClientLogos title={home.clientsTitle} text={home.clientsText} clients={clients} />
+            <RangeSection categories={categories} content={home} />
+            <BrandsSection content={home} />
+            <WhySection content={home} />
+            <FabricationSection content={home} services={fabrication.services} />
             {testimonials.length > 0 && (
-                <TestimonialsSection items={testimonials} variant="home" />
+                <TestimonialsSection
+                    items={testimonials}
+                    variant="home"
+                    title={home.testimonialsTitle}
+                    text={home.testimonialsText}
+                />
             )}
+            <CTASection content={home} labels={labels} dealers={dealers ?? []} />
         </>
     );
 }
-

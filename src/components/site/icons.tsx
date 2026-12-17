@@ -1,0 +1,127 @@
+import type { Icon, IconProps, IconWeight } from "@phosphor-icons/react";
+import { AmbulanceIcon } from "@phosphor-icons/react/dist/ssr/Ambulance";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut";
+import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
+import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowsLeftRight";
+import { ArrowsOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowsOut";
+import { BriefcaseIcon } from "@phosphor-icons/react/dist/ssr/Briefcase";
+import { BusIcon } from "@phosphor-icons/react/dist/ssr/Bus";
+import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { CaretLeftIcon } from "@phosphor-icons/react/dist/ssr/CaretLeft";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr/CheckCircle";
+import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock";
+import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr/DownloadSimple";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/ssr/EnvelopeSimple";
+import { FacebookLogoIcon } from "@phosphor-icons/react/dist/ssr/FacebookLogo";
+import { FactoryIcon } from "@phosphor-icons/react/dist/ssr/Factory";
+import { FileTextIcon } from "@phosphor-icons/react/dist/ssr/FileText";
+import { FlameIcon } from "@phosphor-icons/react/dist/ssr/Flame";
+import { GearSixIcon } from "@phosphor-icons/react/dist/ssr/GearSix";
+import { GlobeHemisphereEastIcon } from "@phosphor-icons/react/dist/ssr/GlobeHemisphereEast";
+import { HeadsetIcon } from "@phosphor-icons/react/dist/ssr/Headset";
+import { HeartbeatIcon } from "@phosphor-icons/react/dist/ssr/Heartbeat";
+import { InstagramLogoIcon } from "@phosphor-icons/react/dist/ssr/InstagramLogo";
+import { LeafIcon } from "@phosphor-icons/react/dist/ssr/Leaf";
+import { LightningIcon } from "@phosphor-icons/react/dist/ssr/Lightning";
+import { LinkedinLogoIcon } from "@phosphor-icons/react/dist/ssr/LinkedinLogo";
+import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
+import { MapPinIcon } from "@phosphor-icons/react/dist/ssr/MapPin";
+import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal";
+import { NavigationArrowIcon } from "@phosphor-icons/react/dist/ssr/NavigationArrow";
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
+import { PauseIcon } from "@phosphor-icons/react/dist/ssr/Pause";
+import { PhoneIcon } from "@phosphor-icons/react/dist/ssr/Phone";
+import { PlayIcon } from "@phosphor-icons/react/dist/ssr/Play";
+import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus";
+import { PulseIcon } from "@phosphor-icons/react/dist/ssr/Pulse";
+import { ShareNetworkIcon } from "@phosphor-icons/react/dist/ssr/ShareNetwork";
+import { ShieldCheckIcon } from "@phosphor-icons/react/dist/ssr/ShieldCheck";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/ssr/SlidersHorizontal";
+import { StarIcon } from "@phosphor-icons/react/dist/ssr/Star";
+import { TrashIcon } from "@phosphor-icons/react/dist/ssr/Trash";
+import { TruckIcon } from "@phosphor-icons/react/dist/ssr/Truck";
+import { UploadSimpleIcon } from "@phosphor-icons/react/dist/ssr/UploadSimple";
+import { UserIcon } from "@phosphor-icons/react/dist/ssr/User";
+import { UsersThreeIcon } from "@phosphor-icons/react/dist/ssr/UsersThree";
+import { WarningIcon } from "@phosphor-icons/react/dist/ssr/Warning";
+import { WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr/WhatsappLogo";
+import { WrenchIcon } from "@phosphor-icons/react/dist/ssr/Wrench";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+import { YoutubeLogoIcon } from "@phosphor-icons/react/dist/ssr/YoutubeLogo";
+
+export type SiteIcon = (props: IconProps) => React.ReactElement;
+
+/**
+ * Every icon on the public site, each in the weight that suits its job:
+ * bold for controls, solid for contact and social marks, two-tone (see .icon-duo) for subjects.
+ */
+const icon = (Glyph: Icon, weight: IconWeight): SiteIcon =>
+    function SiteIcon({ className, ...props }) {
+        return <Glyph weight={weight} className={weight === "duotone" ? `icon-duo ${className ?? ""}` : className} {...props} />;
+    };
+
+export const ArrowLeft = icon(ArrowLeftIcon, "bold");
+export const ArrowRight = icon(ArrowRightIcon, "bold");
+export const ArrowUpRight = icon(ArrowUpRightIcon, "bold");
+export const ChevronDown = icon(CaretDownIcon, "bold");
+export const ChevronLeft = icon(CaretLeftIcon, "bold");
+export const ChevronRight = icon(CaretRightIcon, "bold");
+export const Check = icon(CheckIcon, "bold");
+export const Menu = icon(ListIcon, "bold");
+export const Plus = icon(PlusIcon, "bold");
+export const X = icon(XIcon, "bold");
+export const Search = icon(MagnifyingGlassIcon, "bold");
+export const ExternalLink = icon(ArrowSquareOutIcon, "bold");
+export const RotateCcw = icon(ArrowCounterClockwiseIcon, "bold");
+export const Maximize2 = icon(ArrowsOutIcon, "bold");
+
+export const Facebook = icon(FacebookLogoIcon, "fill");
+export const Instagram = icon(InstagramLogoIcon, "fill");
+export const LinkedIn = icon(LinkedinLogoIcon, "fill");
+export const YouTube = icon(YoutubeLogoIcon, "fill");
+export const WhatsApp = icon(WhatsappLogoIcon, "fill");
+export const Mail = icon(EnvelopeSimpleIcon, "fill");
+export const Phone = icon(PhoneIcon, "fill");
+export const MapPin = icon(MapPinIcon, "fill");
+export const Navigation = icon(NavigationArrowIcon, "fill");
+export const Pause = icon(PauseIcon, "fill");
+export const Play = icon(PlayIcon, "fill");
+export const Star = icon(StarIcon, "fill");
+export const Send = icon(PaperPlaneTiltIcon, "fill");
+
+export const Activity = icon(PulseIcon, "duotone");
+export const Ambulance = icon(AmbulanceIcon, "duotone");
+export const Award = icon(MedalIcon, "duotone");
+export const Briefcase = icon(BriefcaseIcon, "duotone");
+export const Bus = icon(BusIcon, "duotone");
+export const Calendar = icon(CalendarDotsIcon, "duotone");
+export const Clock3 = icon(ClockIcon, "duotone");
+export const Download = icon(DownloadSimpleIcon, "duotone");
+export const Factory = icon(FactoryIcon, "duotone");
+export const FileText = icon(FileTextIcon, "duotone");
+export const Flame = icon(FlameIcon, "duotone");
+export const Globe = icon(GlobeHemisphereEastIcon, "duotone");
+export const GitCompareArrows = icon(ArrowsLeftRightIcon, "duotone");
+export const Headphones = icon(HeadsetIcon, "duotone");
+export const Heart = icon(HeartbeatIcon, "duotone");
+export const Leaf = icon(LeafIcon, "duotone");
+export const Settings = icon(GearSixIcon, "duotone");
+export const Share2 = icon(ShareNetworkIcon, "duotone");
+export const ShieldCheck = icon(ShieldCheckIcon, "duotone");
+export const SlidersHorizontal = icon(SlidersHorizontalIcon, "duotone");
+export const Trash2 = icon(TrashIcon, "duotone");
+export const Truck = icon(TruckIcon, "duotone");
+export const Upload = icon(UploadSimpleIcon, "duotone");
+export const User = icon(UserIcon, "duotone");
+export const Users = icon(UsersThreeIcon, "duotone");
+export const Wrench = icon(WrenchIcon, "duotone");
+export const AlertTriangle = icon(WarningIcon, "duotone");
+export const CheckCircle2 = icon(CheckCircleIcon, "duotone");
+export const Zap = icon(LightningIcon, "duotone");

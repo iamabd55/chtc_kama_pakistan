@@ -1,5 +1,6 @@
 "use client";
 
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import DataTable from "@/components/admin/DataTable";
@@ -135,12 +136,18 @@ const AdminCareers = () => {
                 .eq("id", editing.id);
             if (error)
                 toast({ title: "Error", description: error.message, variant: "destructive" });
-            else toast({ title: "Career post updated ✓" });
+            else {
+                await revalidateSitePages();
+                toast({ title: "Career post updated ✓" });
+            }
         } else {
             const { error } = await adminDb.from("career_posts").insert(payload);
             if (error)
                 toast({ title: "Error", description: error.message, variant: "destructive" });
-            else toast({ title: "Career post created ✓" });
+            else {
+                await revalidateSitePages();
+                toast({ title: "Career post created ✓" });
+            }
         }
         setSaving(false);
         setDialogOpen(false);
@@ -156,6 +163,7 @@ const AdminCareers = () => {
         if (error)
             toast({ title: "Error", description: error.message, variant: "destructive" });
         else {
+            await revalidateSitePages();
             toast({ title: "Deleted" });
             fetchData();
         }

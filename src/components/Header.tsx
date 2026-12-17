@@ -1,540 +1,401 @@
 "use client";
 
-import { useState, useEffect, memo, useMemo } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, X, ChevronDown, ChevronRight, Phone, Truck, Bus, Zap, Package } from "lucide-react";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
-import type { PublicSiteSettings } from "@/hooks/useSiteSettings";
+import { usePathname } from "next/navigation";
+import { ArrowRight, ChevronDown, Menu, Phone, X } from "@/components/site/icons";
+import type { PublicSiteSettings } from "@/lib/siteSettings";
+import type { SiteContent } from "@/lib/siteContent";
+import { getStorageUrl } from "@/lib/supabase/storage";
+import { clsx } from "clsx";
 import AnnouncementBanner from "@/components/AnnouncementBanner";
 
-// ── Category icon helper ──
-const catIcon = (slug: string) => {
-  if (slug.includes("ev")) return Zap;
-  if (slug.includes("bus") || slug === "coaster") return Bus;
-  if (slug.includes("dumper")) return Package;
-  return Truck;
-};
-
-const BRAND_META: Record<string, { label: string; sub: string; color: string }> = {
-  "CHTC Kama":    { label: "TRUCKS",           sub: "Built for every business need",  color: "#0364CE" },
-  "CHTC Kinwin":  { label: "BUSES",             sub: "Reliable transport solutions",   color: "#16a34a" },
-  "CHTC Coaster": { label: "SPECIAL VEHICLES",  sub: "Purpose-built for industries",  color: "#d97706" },
-};
-
-const ease = [0.25, 0.4, 0, 1] as const;
-
-// ─── Types exported for layout/conditionalLayout ──────────────────────────────
-export interface NavProduct {
-  name: string;
-  slug: string;
-  brand: "kama" | "joylong" | "kinwin" | "chtc";
-  categorySlug: string;
-}
-// ─────────────────────────────────────────────────────────────────────────────
-
-interface NavChild {
-  label: string;
-  href: string;
-  series?: { name: string; href: string }[];
-}
-
-interface BrandGroup {
-  brand: string;
-  categories: NavChild[];
+export interface NavCategory {
+    name: string;
+    slug: string;
+    image: string | null;
+    products: { name: string; slug: string }[];
 }
 
 interface NavItem {
-  label: string;
-  href: string;
-  children?: NavChild[];
-  megamenu?: boolean;
-  brandGroups?: BrandGroup[];
+    label: string;
+    href: string;
+    children?: { label: string; href: string }[];
+    mega?: boolean;
 }
 
-// ── Static skeleton: brand groups + category structure (NO series - those come from DB) ──
-const BRAND_SKELETON: BrandGroup[] = [
-  {
-    brand: "CHTC Kama",
-    categories: [
-      { label: "Mini Truck",    href: "/products/mini-truck",   },
-      { label: "Light Truck",   href: "/products/light-truck",  },
-      { label: "Dumper Truck",  href: "/products/dumper-truck", },
-      { label: "EV Truck",      href: "/products/ev-truck",     },
-    ],
-  },
-  {
-    brand: "CHTC Kinwin",
-    categories: [
-      { label: "9m Bus",    href: "/products/bus-9m",  },
-      { label: "12.5m Bus", href: "/products/bus-12m", },
-    ],
-  },
-  {
-    brand: "CHTC Coaster",
-    categories: [
-      { label: "Coaster", href: "/products/coaster", },
-    ],
-  },
+const NAV_ITEMS: NavItem[] = [
+    { label: "Products", href: "/products", mega: true },
+    { label: "Brands", href: "/brands" },
+    { label: "Fabrication", href: "/fabrication" },
+    { label: "Dealers", href: "/find-dealer" },
+    { label: "After sales", href: "/after-sales" },
+    {
+        label: "About",
+        href: "/about",
+        children: [
+            { label: "About Al Nasir Motors", href: "/about" },
+            { label: "Leadership and team", href: "/about/leadership" },
+            { label: "Quality and certifications", href: "/about/certifications" },
+            { label: "Valued clients", href: "/about/clients" },
+            { label: "Testimonials", href: "/testimonials" },
+            { label: "Gallery", href: "/gallery" },
+            { label: "Careers", href: "/careers" },
+        ],
+    },
+    { label: "News", href: "/news" },
+    { label: "Contact", href: "/contact" },
 ];
 
-// Map category href → category slug (e.g. "/products/mini-truck" → "mini-truck")
-const hrefToSlug = (href: string) => href.replace("/products/", "");
-
-const staticNavItems: NavItem[] = [
-  {
-    label: "Products",
-    href: "/products",
-    megamenu: true,
-    // brandGroups filled dynamically below
-  },
-  {
-    label: "CHTC Brands",
-    href: "/brands",
-    children: [
-      { label: "Kama",    href: "/brands/kama"    },
-      { label: "Kinwin",  href: "/brands/kinwin"  },
-      { label: "Joylong", href: "/brands/joylong" },
-    ],
-  },
-  { label: "Fabrication",   href: "/fabrication"  },
-  { label: "Find a Dealer", href: "/find-dealer"  },
-  { label: "After Sales",   href: "/after-sales"  },
-  {
-    label: "About Us",
-    href: "/about",
-    children: [
-      { label: "About Al Nasir Motors",    href: "/about"                  },
-      { label: "Leadership & Team",        href: "/about/leadership"        },
-      { label: "Quality & Certifications", href: "/about/certifications"    },
-      { label: "Valued Clients",           href: "/about/clients"           },
-    ],
-  },
-  { label: "News & Events", href: "/news"    },
-  { label: "Contact Us",   href: "/contact" },
-];
+/** The Products menu lists this many models per category, then links to the rest. */
+const MENU_MODELS = 5;
 
 interface HeaderProps {
-  settings?: PublicSiteSettings;
-  navProducts?: NavProduct[];
+    settings: PublicSiteSettings;
+    content: SiteContent["global"];
+    navCategories: NavCategory[];
 }
 
-const Header = ({ settings, navProducts }: HeaderProps) => {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-  const [openMobileBrand, setOpenMobileBrand] = useState<string | null>("CHTC Kama");
-  const [showTopBar, setShowTopBar] = useState(true);
-  const pathname = usePathname();
-  const phone = settings?.officePhone ?? "+92 300 8665 060";
-  const phoneHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
-  const email = settings?.supportEmail ?? "izhar@alnasirmotors.com";
+const Header = ({ settings, content, navCategories }: HeaderProps) => {
+    const pathname = usePathname();
+    const [openMenu, setOpenMenu] = useState<string | null>(null);
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const [atTop, setAtTop] = useState(true);
+    const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const toggleRef = useRef<HTMLButtonElement>(null);
+    const phoneHref = `tel:${settings.officePhone.replace(/[^+\d]/g, "")}`;
 
-  // ── Build brand-groups dynamically from active products ──────────────────
-  const navItems = useMemo<NavItem[]>(() => {
-    const dynamicBrandGroups: BrandGroup[] = BRAND_SKELETON.map((group) => ({
-      brand: group.brand,
-      categories: group.categories.map((cat) => {
-        const catSlug = hrefToSlug(cat.href);
-        const series = (navProducts ?? [])
-          .filter((p) => p.categorySlug === catSlug)
-          .map((p) => ({
-            name: p.name,
-            href: `/products/${catSlug}/${p.slug}`,
-          }));
-        return { ...cat, series };
-      }),
-      // Only include categories that have at least one active product
-    })).map((group) => ({
-      ...group,
-      categories: group.categories.filter((cat) => (cat.series?.length ?? 0) > 0),
-    })).filter((group) => group.categories.length > 0);
-
-    return [
-      {
-        label: "Products",
-        href: "/products",
-        megamenu: true,
-        brandGroups: dynamicBrandGroups,
-      },
-      ...staticNavItems.filter((i) => i.label !== "Products"),
-    ];
-  }, [navProducts]);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-
-      // Hysteresis prevents rapid flicker around a single threshold.
-      setShowTopBar((prev) => {
-        if (prev && currentScrollY > 120) return false;
-        if (!prev && currentScrollY < 56) return true;
-        return prev;
-      });
+    const closeAll = () => {
+        setOpenMenu(null);
+        setMobileOpen(false);
     };
 
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    // On the home page the header lies over the photo until the visitor scrolls or opens a menu.
+    const isHome = pathname === "/";
+    const leadLogo = pathname === "/about" || pathname === "/find-dealer" || pathname.startsWith("/find-dealer/");
+    const overlay = isHome && atTop && !openMenu && !mobileOpen;
 
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
+    useEffect(() => {
+        if (!isHome) return;
+        const onScroll = () => setAtTop(window.scrollY < 40);
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, [isHome]);
+
+    // A short delay lets the pointer travel from the link to the panel.
+    const hoverOpen = (label: string | null) => {
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => setOpenMenu(label), label ? 60 : 160);
     };
-  }, []);
 
-  return (
-    <header className="sticky top-0 z-50 w-full bg-background/95 backdrop-blur-md shadow-sm">
-      <AnnouncementBanner settings={settings} />
+    useEffect(() => () => clearTimeout(closeTimer.current), []);
 
-      {/* Top bar - hides on scroll down and returns on scroll up */}
-      <div
-        className={`bg-primary overflow-hidden transition-[max-height,opacity] duration-200 ease-out ${showTopBar ? "max-h-8 opacity-100" : "max-h-0 opacity-0"}`}
-      >
-        <div className="container h-8 flex items-center justify-between text-xs text-primary-foreground">
-          <div className="flex items-center gap-4">
-            <a href={phoneHref} className="flex items-center gap-1 hover:opacity-80 transition-opacity">
-              <Phone className="w-3 h-3" />
-              <span>{phone}</span>
-            </a>
-            <span className="hidden sm:inline">|</span>
-            <a href={`mailto:${email}`} className="hidden sm:inline hover:opacity-80 transition-opacity">
-              {email}
-            </a>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link href="/get-quote" className="hover:opacity-80 transition-opacity font-medium">Get a Quote</Link>
-            <span>|</span>
-            <Link href="/careers" prefetch={false} className="hover:opacity-80 transition-opacity font-medium">Careers</Link>
-          </div>
-        </div>
-      </div>
+    useEffect(() => {
+        if (!mobileOpen) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            setMobileOpen(false);
+            toggleRef.current?.focus();
+        };
+        // The menu belongs to the small layout; leaving it open would keep the page locked.
+        const desktop = window.matchMedia("(min-width: 1280px)");
+        const onDesktop = () => desktop.matches && setMobileOpen(false);
 
-      {/* Main nav - original solid white */}
-      <div className="container h-[5rem] md:h-[6rem] flex items-center justify-between lg:justify-center lg:gap-8">
-        <Link href="/" className="flex-shrink-0 py-1 md:py-2 rounded-md transition-transform duration-200 hover:scale-[1.01]">
-          <Image
-            src="/images/al-nasir-logo.webp"
-            alt="Al Nasir Motors"
-            width={3334}
-            height={1042}
-            sizes="(max-width: 768px) 220px, (max-width: 1280px) 300px, 360px"
-            className="h-16 md:h-[4.5rem] lg:h-20 w-auto"
-            priority
-            loading="eager"
-            fetchPriority="high"
-          />
-        </Link>
+        document.body.style.overflow = "hidden";
+        window.addEventListener("keydown", onKeyDown);
+        desktop.addEventListener("change", onDesktop);
+        return () => {
+            document.body.style.overflow = "";
+            window.removeEventListener("keydown", onKeyDown);
+            desktop.removeEventListener("change", onDesktop);
+        };
+    }, [mobileOpen]);
 
-        {/* Desktop nav */}
-        <nav className="hidden lg:flex items-center gap-1">
-          {navItems.map((item) => {
-            const hasSubmenu = Boolean(item.children || item.brandGroups);
-            const isOpen = openDropdown === item.label;
-            return (
-            <div
-              key={item.label}
-              className="relative group flex items-center"
-              onMouseEnter={() => setOpenDropdown(item.label)}
-              onMouseLeave={() => setOpenDropdown(null)}
-              onFocus={() => { if (hasSubmenu) setOpenDropdown(item.label); }}
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  setOpenDropdown(null);
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setOpenDropdown(null);
-              }}
-            >
-              <Link href={item.href}
-                className={`flex items-center gap-1 px-3 py-2 text-lg font-medium font-display transition-colors rounded-sm
-                  ${pathname.startsWith(item.href)
-                    ? "text-primary"
-                    : "text-foreground hover:text-primary"
-                  }`}
-                prefetch={false}>
-                {item.label}
-              </Link>
-              {hasSubmenu && (
-                <button
-                  type="button"
-                  aria-label={`Toggle ${item.label} submenu`}
-                  aria-expanded={isOpen}
-                  aria-haspopup="true"
-                  onClick={() => setOpenDropdown(isOpen ? null : item.label)}
-                  className="-ml-2 mr-1 p-1.5 rounded-sm text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <motion.span
-                    className="block"
-                    animate={{ rotate: isOpen ? 180 : 0 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </motion.span>
-                </button>
-              )}
+    const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-              {/* Animated dropdown - megamenu for Products, regular for others */}
-              <AnimatePresence>
-                {(item.children || item.brandGroups) && openDropdown === item.label && (
-                  item.megamenu && item.brandGroups ? (
-                    /* ── MEGAMENU (Products) ── */
-                    <motion.div
-                      className="absolute top-full left-1/2 -translate-x-1/2 w-[980px] bg-background shadow-2xl rounded-xl border overflow-hidden"
-                      initial={{ opacity: 0, y: -8, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -5, scale: 0.98 }}
-                      transition={{ duration: 0.2, ease }}
-                    >
-                      <div className="flex">
-                        {/* ── Left: content (3/4) ── */}
-                        <div className="flex-1 min-w-0">
+    return (
+        <>
+            <AnnouncementBanner settings={settings} />
 
-                          {/* TRUCKS (Kama) */}
-                          {item.brandGroups.filter(g => g.brand === "CHTC Kama").map((group) => (
-                            <div key={group.brand} className="px-6 pt-5 pb-4">
-                              <div className="flex items-center gap-2.5 mb-4">
-                                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10">
-                                  <Truck className="w-4 h-4 text-primary" />
-                                </div>
-                                <div>
-                                  <p className="text-[11px] font-display font-bold uppercase tracking-widest text-primary leading-none">{BRAND_META["CHTC Kama"].label}</p>
-                                  <p className="text-[10px] text-muted-foreground mt-0.5">{BRAND_META["CHTC Kama"].sub}</p>
-                                </div>
-                              </div>
-                              <div className="grid grid-cols-4 gap-5">
-                                {group.categories.map((cat, idx) => {
-                                  const Icon = catIcon(cat.href.replace("/products/", ""));
-                                  return (
-                                    <motion.div key={cat.label} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.14, delay: idx * 0.04, ease }}>
-                                      <Link href={cat.href} prefetch={false}
-                                        className="flex items-center gap-1.5 text-sm font-display font-bold text-foreground hover:text-primary transition-colors mb-2 pb-1.5 border-b-2 border-primary/15 hover:border-primary group/cat">
-                                        <Icon className="w-3.5 h-3.5 text-primary/50 group-hover/cat:text-primary transition-colors flex-shrink-0" />
-                                        {cat.label}
-                                      </Link>
-                                      <ul className="space-y-0.5">
-                                        {cat.series?.map((s) => (
-                                          <li key={s.name}>
-                                            <Link href={s.href} prefetch={false}
-                                              className="block text-xs text-muted-foreground hover:text-primary hover:pl-1.5 transition-all py-[3px]">
-                                              {s.name}
-                                            </Link>
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    </motion.div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ))}
-
-                          {/* BUSES + SPECIAL VEHICLES bottom strip */}
-                          <div className="bg-muted/30 border-t border-border px-6 py-4">
-                            <div className="grid grid-cols-2 gap-6">
-                              {item.brandGroups.filter(g => g.brand !== "CHTC Kama").map((group, gi) => {
-                                const meta = BRAND_META[group.brand];
-                                const BrandIcon = gi === 0 ? Bus : Bus;
-                                return (
-                                  <motion.div key={group.brand} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.14, delay: (5 + gi) * 0.04, ease }}>
-                                    <div className="flex items-center gap-2 mb-2.5">
-                                      <div className="flex items-center justify-center w-6 h-6 rounded-md" style={{ background: meta?.color + "18" }}>
-                                        <BrandIcon className="w-3.5 h-3.5" style={{ color: meta?.color }} />
-                                      </div>
-                                      <div>
-                                        <p className="text-[10px] font-display font-bold uppercase tracking-widest leading-none" style={{ color: meta?.color }}>{meta?.label ?? group.brand}</p>
-                                        <p className="text-[9px] text-muted-foreground">{meta?.sub}</p>
-                                      </div>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-3">
-                                      {group.categories.map((cat) => (
-                                        <div key={cat.label}>
-                                          <Link href={cat.href} prefetch={false}
-                                            className="block text-xs font-display font-bold text-foreground hover:text-primary transition-colors mb-1 pb-1 border-b border-border/60">
-                                            {cat.label}
-                                          </Link>
-                                          <ul className="space-y-0.5">
-                                            {cat.series?.map((s) => (
-                                              <li key={s.name}>
-                                                <Link href={s.href} prefetch={false}
-                                                  className="block text-[11px] text-muted-foreground hover:text-primary hover:pl-1 transition-all py-0.5">
-                                                  {s.name}
-                                                </Link>
-                                              </li>
-                                            ))}
-                                          </ul>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </motion.div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* ── Right: stats panel (1/4) ── */}
-                        <div className="w-[220px] flex-shrink-0 border-l border-border bg-gradient-to-b from-primary/5 to-primary/10 flex flex-col">
-                          <div className="flex-1 flex flex-col items-center justify-center p-5 gap-4">
-                            <div className="w-full rounded-xl overflow-hidden bg-white/60 shadow-sm">
-                              <Image
-                                src="/images/kama-round.webp"
-                                alt="Al Nasir Motors vehicles"
-                                width={200}
-                                height={140}
-                                className="w-full h-[110px] object-contain p-2"
-                              />
-                            </div>
-                            <div className="text-center">
-                              <p className="text-2xl font-display font-black text-primary">30+ Models</p>
-                              <p className="text-[11px] text-muted-foreground leading-snug mt-1">Engineered for Performance.<br />Built for Pakistan.</p>
-                            </div>
-                            <Link href="/products" prefetch={false}
-                              className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-white text-xs font-display font-bold rounded-lg hover:bg-primary/90 transition-colors">
-                              View All Products
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </Link>
-                          </div>
-                          <div className="border-t border-border/50 px-4 py-3 text-center">
-                            <p className="text-[10px] text-muted-foreground">Sales &amp; Service across</p>
-                            <p className="text-sm font-display font-bold text-foreground">5 Cities in Pakistan</p>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  ) : (
-                    /* ── REGULAR DROPDOWN ── */
-                    <motion.div
-                      className="absolute top-full left-0 w-52 bg-background shadow-lg rounded-md border py-2"
-                      initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -5, scale: 0.97 }}
-                      transition={{ duration: 0.2, ease }}
-                    >
-                      {item.children?.map((child, idx) => (
-                        <motion.div
-                          key={child.label}
-                          initial={{ opacity: 0, x: -8 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ duration: 0.15, delay: idx * 0.03, ease }}
-                        >
-                          <Link href={child.href}
-                            className="block px-4 py-2 text-sm text-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
-                            prefetch={false}>
-                            {child.label}
-                          </Link>
-                        </motion.div>
-                      ))}
-                    </motion.div>
-                  )
-                )}
-              </AnimatePresence>
-            </div>
-            );
-          })}
-        </nav>
-
-        {/* Mobile toggle - animated icon swap */}
-        <button
-          className="lg:hidden p-2 text-foreground"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Toggle menu"
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-navigation"
-        >
-          <AnimatePresence mode="wait">
-            {mobileOpen ? (
-              <motion.div
-                key="close"
-                initial={{ rotate: -90, opacity: 0 }}
-                animate={{ rotate: 0, opacity: 1 }}
-                exit={{ rotate: 90, opacity: 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                <X className="w-6 h-6" />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="open"
-                initial={{ rotate: 90, opacity: 0 }}
-                animate={{ rotate: 0, opacity: 1 }}
-                exit={{ rotate: -90, opacity: 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                <Menu className="w-6 h-6" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </button>
-      </div>
-
-      {/* Mobile nav - animated slide */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            id="mobile-navigation"
-            className="lg:hidden bg-background border-t max-h-[80vh] overflow-y-auto"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25, ease }}
-          >
-            {navItems.map((item, i) => (
-              <motion.div
-                key={item.label}
-                initial={{ opacity: 0, x: -15 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.2, delay: i * 0.03, ease }}
-              >
-                <Link href={item.href}
-                  className="block px-6 py-3 text-sm font-display font-bold text-foreground hover:bg-primary hover:text-primary-foreground transition-colors border-b border-border/40"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  {item.label}
-                </Link>
-                {item.megamenu && item.brandGroups
-                  ? item.brandGroups.map((group) => (
-                    <div key={group.brand}>
-                      <p className="px-8 py-2 text-xs font-display font-semibold uppercase tracking-widest text-muted-foreground bg-muted/50">
-                        {group.brand}
-                      </p>
-                      {group.categories.map((cat) => (
-                        <div key={cat.label}>
-                          <Link href={cat.href}
-                            className="block px-8 py-2 text-sm font-display font-semibold text-foreground hover:bg-muted transition-colors"
-                            onClick={() => setMobileOpen(false)}
-                          >
-                            {cat.label}
-                          </Link>
-                          {cat.series?.map((s) => (
-                            <Link key={s.name}
-                              href={s.href}
-                              className="block px-12 py-1 text-xs text-muted-foreground hover:bg-muted transition-colors"
-                              onClick={() => setMobileOpen(false)}
-                            >
-                              {s.name}
-                            </Link>
-                          ))}
-                        </div>
-                      ))}
+            <div className={clsx("relative z-40 hidden text-white md:block", !isHome && "bg-kama-blue-dark")}>
+                <div className="container flex h-9 items-center justify-between text-[0.8125rem]">
+                    <div className="flex items-center gap-6">
+                        <a href={phoneHref} className="inline-flex items-center gap-2 hover:underline">
+                            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                            {settings.officePhone}
+                        </a>
+                        <a href={`mailto:${settings.supportEmail}`} className="hover:underline">
+                            {settings.supportEmail}
+                        </a>
                     </div>
-                  ))
-                  : item.children?.map((child) => (
-                    <Link key={child.label}
-                      href={child.href}
-                      className="block px-10 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      {child.label}
+                    <div className="flex items-center gap-6">
+                        <Link href="/track-inquiry" prefetch={false} className="hover:underline">Track an inquiry</Link>
+                        <Link href="/careers" prefetch={false} className="hover:underline">Careers</Link>
+                    </div>
+                </div>
+            </div>
+
+            <header
+                className={clsx(
+                    "sticky top-0 z-50 border-b transition-[background-color,color,border-color] duration-300",
+                    overlay ? "border-white/20 text-white" : "border-border bg-white",
+                    // Pulls the page up beneath the header and the contact line above it.
+                    isHome && "-mb-[4.0625rem] md:-mb-[6.3125rem] xl:-mb-[6.8125rem]"
+                )}
+                onKeyDown={(event) => event.key === "Escape" && setOpenMenu(null)}
+            >
+                <div className="container flex h-16 items-center justify-between gap-6 xl:h-[4.5rem]">
+                    <Link href="/" onClick={closeAll} className="shrink-0" aria-label="Al Nasir Motors, home">
+                        <Image
+                            src="/images/al-nasir-logo.webp"
+                            alt="Al Nasir Motors"
+                            width={192}
+                            height={60}
+                            loading={isHome || leadLogo ? "eager" : "lazy"}
+                            fetchPriority={leadLogo ? "high" : undefined}
+                            className={clsx("h-11 w-auto xl:h-[3.25rem]", overlay && "hidden")}
+                        />
+                        {isHome && (
+                            <Image
+                                src="/images/al-nasir-transparent.webp"
+                                alt=""
+                                width={192}
+                                height={50}
+                                loading="eager"
+                                className={clsx("h-8 w-auto xl:h-9", !overlay && "hidden")}
+                            />
+                        )}
                     </Link>
-                  ))}
-              </motion.div>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
-  );
+
+                    <nav aria-label="Main" className="hidden h-full items-stretch xl:flex">
+                        {NAV_ITEMS.map((item) => {
+                            const hasMenu = Boolean(item.mega || item.children);
+                            const open = openMenu === item.label;
+                            return (
+                                <div
+                                    key={item.label}
+                                    className={clsx("flex items-center", !item.mega && "relative")}
+                                    onMouseEnter={() => hoverOpen(hasMenu ? item.label : null)}
+                                    onMouseLeave={() => hoverOpen(null)}
+                                    onBlur={(event) => {
+                                        if (hasMenu && !event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null);
+                                    }}
+                                >
+                                    <Link
+                                        href={item.href}
+                                        prefetch={false}
+                                        onClick={closeAll}
+                                        aria-current={isActive(item.href) ? "page" : undefined}
+                                        className={clsx(
+                                            "relative flex h-full items-center px-3 text-[0.9375rem] font-semibold transition-colors",
+                                            overlay ? "hover:text-white/75" : "hover:text-primary",
+                                            hasMenu && "pr-1",
+                                            isActive(item.href) &&
+                                                "text-primary after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:bg-kama-gold"
+                                        )}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                    {hasMenu && (
+                                        <button
+                                            type="button"
+                                            aria-label={`${open ? "Close" : "Open"} ${item.label} menu`}
+                                            aria-expanded={open}
+                                            onClick={() => {
+                                                clearTimeout(closeTimer.current);
+                                                setOpenMenu(open ? null : item.label);
+                                            }}
+                                            className="mr-1 grid h-7 w-6 place-items-center"
+                                        >
+                                            <ChevronDown className={clsx("h-4 w-4 transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
+                                        </button>
+                                    )}
+
+                                    {item.mega && (
+                                        <MenuPanel open={open} className="inset-x-0 max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain">
+                                            <div className="container grid grid-cols-4 gap-x-8 gap-y-9 py-9">
+                                                {navCategories.map((category) => (
+                                                    <div key={category.slug} className="flex gap-4">
+                                                        {category.image ? (
+                                                            <Image
+                                                                src={getStorageUrl(category.image)}
+                                                                alt=""
+                                                                width={80}
+                                                                height={64}
+                                                                className="h-16 w-20 shrink-0 rounded-[4px] bg-tint object-cover"
+                                                            />
+                                                        ) : (
+                                                            <span aria-hidden="true" className="h-16 w-20 shrink-0 rounded-[4px] bg-tint" />
+                                                        )}
+                                                        <div className="min-w-0">
+                                                            <Link
+                                                                href={`/products/${category.slug}`}
+                                                                prefetch={false}
+                                                                onClick={closeAll}
+                                                                className="title-sm block hover:text-primary"
+                                                            >
+                                                                {category.name}
+                                                            </Link>
+                                                            <ul className="mt-2 space-y-1">
+                                                                {category.products.slice(0, MENU_MODELS).map((product) => (
+                                                                    <li key={product.slug}>
+                                                                        <Link
+                                                                            href={`/products/${category.slug}/${product.slug}`}
+                                                                            prefetch={false}
+                                                                            onClick={closeAll}
+                                                                            className="text-sm text-muted-foreground hover:text-primary hover:underline"
+                                                                        >
+                                                                            {product.name}
+                                                                        </Link>
+                                                                    </li>
+                                                                ))}
+                                                                {category.products.length > MENU_MODELS && (
+                                                                    <li>
+                                                                        <Link href={`/products/${category.slug}`} prefetch={false} onClick={closeAll} className="text-sm font-semibold text-primary hover:underline">
+                                                                            {category.products.length - MENU_MODELS} more
+                                                                        </Link>
+                                                                    </li>
+                                                                )}
+                                                            </ul>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                                <Link
+                                                    href="/products"
+                                                    onClick={closeAll}
+                                                    className="btn btn-outline self-start justify-self-start"
+                                                >
+                                                    View all products
+                                                    <ArrowRight className="btn-arrow" aria-hidden="true" />
+                                                </Link>
+                                            </div>
+                                        </MenuPanel>
+                                    )}
+
+                                    {item.children && (
+                                        <MenuPanel open={open} className="-left-2 w-64">
+                                            <ul className="py-3">
+                                                {item.children.map((child) => (
+                                                    <li key={child.href}>
+                                                        <Link
+                                                            href={child.href}
+                                                            prefetch={false}
+                                                            onClick={closeAll}
+                                                            aria-current={pathname === child.href ? "page" : undefined}
+                                                            className="block px-5 py-2.5 text-[0.9375rem] hover:bg-tint hover:text-primary aria-[current=page]:text-primary"
+                                                        >
+                                                            {child.label}
+                                                        </Link>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </MenuPanel>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </nav>
+
+                    <div className="flex items-center gap-2">
+                        <Link href="/get-quote" onClick={closeAll} className={clsx("btn hidden sm:inline-flex", overlay ? "btn-white" : "btn-primary")}>
+                            {content.quoteButtonLabel}
+                        </Link>
+                        <button
+                            ref={toggleRef}
+                            type="button"
+                            className="-mr-2 grid h-11 w-11 place-items-center xl:hidden"
+                            onClick={() => setMobileOpen((open) => !open)}
+                            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+                            aria-expanded={mobileOpen}
+                            aria-controls="mobile-navigation"
+                        >
+                            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                        </button>
+                    </div>
+                </div>
+
+                <nav
+                    id="mobile-navigation"
+                    aria-label="Mobile"
+                    className={clsx(
+                        "absolute inset-x-0 top-full h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-white transition-[opacity,translate,visibility] duration-200 xl:hidden",
+                        mobileOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"
+                    )}
+                >
+                    <ul className="container divide-y divide-border pb-28 pt-2">
+                        {NAV_ITEMS.map((item) => {
+                            if (!item.mega && !item.children) {
+                                return (
+                                    <li key={item.label}>
+                                        <Link href={item.href} prefetch={false} onClick={closeAll} className="title-md block py-4">
+                                            {item.label}
+                                        </Link>
+                                    </li>
+                                );
+                            }
+                            return (
+                                <li key={item.label}>
+                                    <details className="group">
+                                        <summary className="title-md flex cursor-pointer list-none items-center justify-between py-4 [&::-webkit-details-marker]:hidden">
+                                            {item.label}
+                                            <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" />
+                                        </summary>
+                                        <ul className="pb-4">
+                                            {item.mega && (
+                                                <li>
+                                                    <Link href={item.href} onClick={closeAll} className="block py-2.5 font-semibold text-primary">
+                                                        View all products
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {(item.mega
+                                                ? navCategories.map((category) => ({ label: category.name, href: `/products/${category.slug}` }))
+                                                : item.children ?? []
+                                            ).map((child) => (
+                                                <li key={child.href}>
+                                                    <Link href={child.href} prefetch={false} onClick={closeAll} className="block py-2.5">
+                                                        {child.label}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </details>
+                                </li>
+                            );
+                        })}
+                        <li className="space-y-3 pt-6">
+                            <Link href="/get-quote" onClick={closeAll} className="btn btn-primary w-full">
+                                {content.quoteButtonLabel}
+                            </Link>
+                            <a href={phoneHref} className="btn btn-outline w-full">
+                                <Phone aria-hidden="true" />
+                                {settings.officePhone}
+                            </a>
+                            <Link href="/track-inquiry" prefetch={false} onClick={closeAll} className="link block py-2 text-center">
+                                Track an inquiry
+                            </Link>
+                        </li>
+                    </ul>
+                </nav>
+            </header>
+        </>
+    );
 };
 
-export default memo(Header);
+function MenuPanel({ open, className, children }: { open: boolean; className?: string; children: React.ReactNode }) {
+    return (
+        <div
+            className={clsx(
+                "absolute top-full border border-border bg-white shadow-[0_24px_48px_-24px_hsl(var(--kama-blue-dark)/0.35)] transition-[opacity,translate,visibility] duration-200 ease-out",
+                open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1.5 opacity-0",
+                className
+            )}
+        >
+            {children}
+        </div>
+    );
+}
 
+export default memo(Header);

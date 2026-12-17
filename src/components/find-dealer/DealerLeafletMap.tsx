@@ -3,6 +3,10 @@
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 import type { Dealer } from "@/lib/supabase/types";
+import { escapeHtml } from "./escapeHtml";
+
+// Leaflet needs a raw colour value; this is the site blue.
+const MARKER_COLOR = "#1466C4";
 
 interface DealerLeafletMapProps {
     mapCenter: [number, number];
@@ -27,13 +31,13 @@ export default function DealerLeafletMap({ mapCenter, dealers }: DealerLeafletMa
 
             const marker = L.circleMarker([lat, lng], {
                 radius: 7,
-                color: "#0b4ea2",
-                fillColor: "#0b4ea2",
-                fillOpacity: 0.8,
+                color: MARKER_COLOR,
+                fillColor: MARKER_COLOR,
+                fillOpacity: 0.85,
             }).addTo(layerRef.current);
 
             marker.bindPopup(
-                `<div class="text-sm"><p class="font-semibold">${dealer.name}</p><p>${dealer.city}, ${dealer.province}</p><p>${dealer.phone}</p></div>`
+                `<div style="font-size:14px;line-height:1.5"><strong>${escapeHtml(dealer.name)}</strong><br/>${escapeHtml(dealer.city)}, ${escapeHtml(dealer.province)}<br/>${escapeHtml(dealer.phone)}<br/><a href="/find-dealer/${encodeURIComponent(dealer.id)}">View details</a></div>`
             );
         });
 
@@ -58,11 +62,18 @@ export default function DealerLeafletMap({ mapCenter, dealers }: DealerLeafletMa
 
             leafletRef.current = L;
 
-            mapRef.current = L.map(container, { zoomControl: true, scrollWheelZoom: true }).setView(mapCenter, 6);
+            // Leave room for both Karachi and Punjab in the shorter mobile map.
+            const initialZoom = container.clientHeight < 500 ? 5 : 6;
+            mapRef.current = L.map(container, { zoomControl: true, scrollWheelZoom: false }).setView(mapCenter, initialZoom);
 
             L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
             }).addTo(mapRef.current);
+
+            // The wheel only zooms once the map is clicked, so scrolling the page never gets stuck on it.
+            const map = mapRef.current;
+            map.on("click focus", () => map.scrollWheelZoom.enable());
+            map.on("mouseout blur", () => map.scrollWheelZoom.disable());
 
             layerRef.current = L.layerGroup().addTo(mapRef.current);
             paintDealers(L, dealers, mapCenter);
@@ -108,5 +119,5 @@ export default function DealerLeafletMap({ mapCenter, dealers }: DealerLeafletMa
         };
     }, [dealers, mapCenter]);
 
-    return <div ref={containerRef} className="h-full w-full z-0" aria-label="Dealer map" />;
+    return <div ref={containerRef} className="h-full w-full z-0" role="region" aria-label="Dealer map" />;
 }

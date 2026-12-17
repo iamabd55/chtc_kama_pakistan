@@ -1,23 +1,23 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, useRef } from "react";
+import { onMotionReady } from "@/hooks/useSectionGSAP";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useSiteSettings } from "@/hooks/useSiteSettings";
 import type { PublicSiteSettings } from "@/lib/siteSettings";
-import type { NavProduct } from "@/components/Header";
+import type { SiteContent } from "@/lib/siteContent";
+import Header, { type NavCategory } from "@/components/Header";
+import WhatsAppButton from "@/components/WhatsAppButton";
 
-const Header = dynamic(() => import("@/components/Header"), {
-    loading: () => null,
-});
+const PageMotion = dynamic(() => import("@/components/site/PageMotion"), { ssr: false });
 
-const Footer = dynamic(() => import("@/components/Footer"), {
-    loading: () => null,
-});
+function DeferredPageMotion() {
+    const [ready, setReady] = useState(false);
 
-const WhatsAppButton = dynamic(() => import("@/components/WhatsAppButton"), {
-    loading: () => null,
-});
+    useEffect(() => onMotionReady(() => setReady(true)), []);
+
+    return ready ? <PageMotion /> : null;
+}
 
 /**
  * Conditionally renders the public Header/Footer/WhatsApp for main site routes.
@@ -25,16 +25,19 @@ const WhatsAppButton = dynamic(() => import("@/components/WhatsAppButton"), {
  */
 export default function ConditionalLayout({
     children,
-    initialSettings,
-    navProducts,
+    footer,
+    initialSettings: siteSettings,
+    content,
+    navCategories,
 }: {
     children: React.ReactNode;
-    initialSettings?: PublicSiteSettings;
-    navProducts?: NavProduct[];
+    footer: React.ReactNode;
+    initialSettings: PublicSiteSettings;
+    content: SiteContent["global"];
+    navCategories: NavCategory[];
 }) {
     const pathname = usePathname();
     const isAdmin = pathname?.startsWith("/admin");
-    const { data: siteSettings } = useSiteSettings(initialSettings, !isAdmin);
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -62,26 +65,17 @@ export default function ConditionalLayout({
         };
     }, [isAdmin]);
 
+    const lastPath = useRef(pathname);
     useEffect(() => {
-        if (isAdmin) {
+        // Only on a change of page: on the first load the visitor may already have scrolled.
+        if (lastPath.current === pathname) return;
+        lastPath.current = pathname;
+        // Links such as /testimonials#share-review must land on their target.
+        if (isAdmin || window.location.hash) {
             return;
         }
 
-        if (typeof window === "undefined") {
-            return;
-        }
-
-        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-        const raf = window.requestAnimationFrame(() => {
-            window.scrollTo({
-                top: 0,
-                left: 0,
-                behavior: prefersReducedMotion ? "auto" : "smooth",
-            });
-        });
-
-        return () => window.cancelAnimationFrame(raf);
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }, [pathname, isAdmin]);
 
     if (isAdmin) {
@@ -90,12 +84,19 @@ export default function ConditionalLayout({
 
     return (
         <>
-            <Header settings={siteSettings} navProducts={navProducts} />
-            <main className="relative flex-1">
+            <a
+                href="#main"
+                className="btn btn-primary fixed left-4 top-4 z-[100] -translate-y-24 focus:translate-y-0"
+            >
+                Skip to content
+            </a>
+            <Header settings={siteSettings} content={content} navCategories={navCategories} />
+            <main id="main" tabIndex={-1} className="relative overflow-x-clip outline-none">
                 {children}
             </main>
-            <Footer settings={siteSettings} />
-            <WhatsAppButton settings={siteSettings} />
+            <DeferredPageMotion />
+            {footer}
+            <WhatsAppButton settings={siteSettings} message={content.whatsappMessage} />
         </>
     );
 }

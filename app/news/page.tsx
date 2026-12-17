@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import type { NewsPost } from "@/lib/supabase/types";
 import NewsListingClient from "@/components/news/NewsListingClient";
+import PageHero from "@/components/site/PageHero";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
@@ -14,35 +16,17 @@ export const metadata: Metadata = buildPageMetadata({
     imageAlt: "Al Nasir Motors Pakistan news and events",
 });
 
-import { Suspense } from "react";
-
-export default function NewsPage() {
+export default async function NewsPage() {
+    const { news } = await getSiteContent("pageHeaders");
     return (
         <>
-            <section className="py-16 bg-kama-gradient">
-                <div className="container text-center">
-                    <h1 className="text-4xl md:text-5xl font-display font-bold text-primary-foreground mb-4">News & Events</h1>
-                    <p className="text-primary-foreground/70 max-w-xl mx-auto">Latest company news, press releases, product launches, and event coverage.</p>
+            <PageHero title={news.title} text={news.text} />
+            <section className="section-sm pt-6 md:pt-8">
+                <div className="container">
+                    <NewsLoader />
                 </div>
             </section>
-            <section className="py-20">
-                <Suspense fallback={<NewsSkeleton />}>
-                    <NewsLoader />
-                </Suspense>
-            </section>
         </>
-    );
-}
-
-function NewsSkeleton() {
-    return (
-        <div className="container">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {[...Array(6)].map((_, i) => (
-                    <div key={i} className="animate-pulse bg-muted rounded-xl h-80" />
-                ))}
-            </div>
-        </div>
     );
 }
 

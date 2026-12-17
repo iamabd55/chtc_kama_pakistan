@@ -1,7 +1,9 @@
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar, Clock3, Share2, User, Play } from "lucide-react";
+import { ArrowRight, Calendar, Clock3, Share2, User } from "@/components/site/icons";
+import PageHero from "@/components/site/PageHero";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import type { NewsPost } from "@/lib/supabase/types";
 import { getStorageUrl } from "@/lib/supabase/storage";
@@ -126,6 +128,7 @@ export default async function NewsDetailPage({ params }: PageProps) {
             ? `/products/${relatedCategorySlug}/${relatedProduct.slug}`
             : null;
 
+    const { newsInquiry } = await getSiteContent("messages");
     const { data: relatedData } = await supabase
         .from("news_posts")
         .select("id, title, slug, published_at, created_at")
@@ -138,151 +141,124 @@ export default async function NewsDetailPage({ params }: PageProps) {
 
     const related = (relatedData ?? []) as Pick<NewsPost, "id" | "title" | "slug" | "published_at" | "created_at">[];
 
+    const CATEGORY_LABELS: Record<NewsPost["category"], string> = {
+        news: "News",
+        event: "Event",
+        "product-launch": "Product launch",
+        "press-release": "Press release",
+    };
+    const dateValue = post.published_at ?? post.created_at;
+
     return (
         <>
-            <section className="py-16 bg-kama-gradient">
-                <div className="container max-w-4xl">
-                    <Link href="/news" prefetch={false} className="inline-flex items-center gap-2 text-primary-foreground/80 hover:text-primary-foreground mb-5 transition-colors">
-                        <ArrowLeft className="w-4 h-4" />
-                        Back to News
-                    </Link>
-
-                    <div className="flex items-center gap-2 text-sm text-primary-foreground/70 mb-3">
-                        <Calendar className="w-4 h-4" />
-                        {formatDate(post.published_at ?? post.created_at)}
-                        <span className="mx-1">•</span>
-                        <span className="capitalize">{post.category.replace("-", " ")}</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-primary-foreground/80 mb-4">
+            <PageHero
+                compact
+                title={post.title}
+                back={{ href: "/news", label: "Back to news" }}
+                meta={
+                    <>
+                        <span className="tag">{CATEGORY_LABELS[post.category] ?? post.category}</span>
                         <span className="inline-flex items-center gap-1.5">
-                            <User className="w-3.5 h-3.5" />
+                            <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
+                            <time dateTime={dateValue}>{formatDate(dateValue)}</time>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                            <User className="h-4 w-4 text-primary" aria-hidden="true" />
                             {post.author || "Al Nasir Motors Pakistan"}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                            <Clock3 className="w-3.5 h-3.5" />
+                            <Clock3 className="h-4 w-4 text-primary" aria-hidden="true" />
                             {readTimeMinutes} min read
                         </span>
+                    </>
+                }
+            />
+
+            <section className="section-sm">
+                <div className="container">
+                    <div className="mx-auto max-w-4xl">
+                        {post.video_url ? (
+                            <>
+                                {post.thumbnail && <link rel="preload" as="image" href={getStorageUrl(post.thumbnail)} fetchPriority="high" />}
+                                <video
+                                    src={post.video_url}
+                                    poster={post.thumbnail ? getStorageUrl(post.thumbnail) : undefined}
+                                    controls
+                                    preload="metadata"
+                                    playsInline
+                                    className="max-h-80 w-full rounded-[8px] bg-ink outline-none"
+                                />
+                            </>
+                        ) : (
+                            post.thumbnail && (
+                                <div className="relative aspect-video max-h-72 w-full overflow-hidden rounded-[8px] border border-border bg-tint">
+                                    <Image
+                                        src={getStorageUrl(post.thumbnail)}
+                                        alt={post.title}
+                                        fill
+                                        sizes="min(92vw, 896px)"
+                                        fetchPriority="high"
+                                        className="object-contain"
+                                        preload
+                                    />
+                                </div>
+                            )
+                        )}
                     </div>
 
-                    <h1 className="text-3xl md:text-5xl font-display font-bold text-primary-foreground mb-3">
-                        {post.title}
-                    </h1>
-                    <p className="text-primary-foreground/75 max-w-3xl text-base md:text-lg">
-                        Latest update from Al Nasir Motors Pakistan.
-                    </p>
-                </div>
-            </section>
-
-            <section className="py-12 md:py-16">
-                <div className="container max-w-4xl">
-                    {/* ── Media: video player OR static thumbnail ── */}
-                    {post.video_url ? (
-                        <div className="rounded-xl overflow-hidden border bg-black mb-8">
-                            <video
-                                src={post.video_url}
-                                poster={post.thumbnail ? getStorageUrl(post.thumbnail) : undefined}
-                                controls
-                                preload="metadata"
-                                playsInline
-                                className="w-full max-h-[520px] outline-none"
-                            />
-                            {/* Play-hint bar */}
-                            <div className="px-4 py-2.5 bg-neutral-900 flex items-center gap-2 border-t border-white/5">
-                                <Play className="w-3.5 h-3.5 text-[#e07a2f] fill-[#e07a2f]" />
-                                <span className="text-xs text-white/40">Video • Al Nasir Motors Pakistan</span>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="h-[260px] sm:h-[360px] md:h-[520px] rounded-xl overflow-hidden border bg-muted mb-8 relative">
-                            <Image
-                                src={getStorageUrl(post.thumbnail)}
-                                alt={post.title}
-                                fill
-                                sizes="(max-width: 1024px) 100vw, 896px"
-                                className="object-contain"
-                                priority
-                                loading="eager"
-                            />
-                        </div>
-                    )}
-
-                    <article className="bg-card border rounded-xl p-6 md:p-8 whitespace-pre-wrap leading-relaxed text-foreground">
+                    <article className="mx-auto mt-6 max-w-[68ch] whitespace-pre-wrap wrap-anywhere text-base leading-7 text-foreground">
                         {post.content}
                     </article>
 
-                    {relatedProductHref ? (
-                        <div className="mt-6 rounded-xl border bg-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                            <p className="text-sm text-muted-foreground">
-                                Looking for exact product specs and variants?
-                            </p>
-                            <Link href={relatedProductHref}
-                                className="inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-kama-blue-dark transition-colors"
-                             prefetch={false}>
-                                View Product Details
-                            </Link>
-                        </div>
-                    ) : null}
+                    <div className="mx-auto mt-6 max-w-[68ch] space-y-6">
+                        {relatedProductHref && (
+                            <div className="flex flex-col gap-4 border-y border-border py-6 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="font-semibold">Looking for exact product specs and variants?</p>
+                                <Link href={relatedProductHref} prefetch={false} className="btn btn-primary">
+                                    View product details
+                                    <ArrowRight className="btn-arrow" aria-hidden="true" />
+                                </Link>
+                            </div>
+                        )}
 
-                    {(post.tags || []).length > 0 ? (
-                        <div className="mt-6 flex flex-wrap gap-2">
-                            {(post.tags || []).map((tag) => (
-                                <span
-                                    key={tag}
-                                    className="px-3 py-1 rounded-full border bg-muted/50 text-xs font-medium text-muted-foreground"
-                                >
-                                    #{tag}
-                                </span>
-                            ))}
-                        </div>
-                    ) : null}
+                        {(post.tags || []).length > 0 && (
+                            <ul className="flex flex-wrap gap-2" aria-label="Tags">
+                                {(post.tags || []).map((tag) => (
+                                    <li key={tag}>
+                                        <span className="tag">{tag}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
 
-                    <div className="mt-6 rounded-xl border bg-card p-4 md:p-5">
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                            <p className="text-sm text-muted-foreground inline-flex items-center gap-2">
-                                <Share2 className="w-4 h-4" />
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="inline-flex items-center gap-2 font-semibold">
+                                <Share2 className="h-4 w-4 text-primary" aria-hidden="true" />
                                 Share this update with your team
                             </p>
-                            <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={whatsappShareLink}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center px-4 py-2 rounded-md border text-sm font-medium hover:bg-muted transition-colors"
-                                >
-                                    Share on WhatsApp
+                            <div className="flex flex-wrap gap-3">
+                                <a href={whatsappShareLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
+                                    WhatsApp
                                 </a>
-                                <a
-                                    href={linkedInShareLink}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center px-4 py-2 rounded-md border text-sm font-medium hover:bg-muted transition-colors"
-                                >
-                                    Share on LinkedIn
+                                <a href={linkedInShareLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
+                                    LinkedIn
                                 </a>
                             </div>
                         </div>
                     </div>
 
                     {showInquiry && (
-                        <div className="mt-10 rounded-xl border bg-card p-6 md:p-8">
-                            <div className="mb-5">
-                                <h2 className="font-display font-bold text-2xl text-foreground mb-2">
-                                    Need More Information?
-                                </h2>
-                                <p className="text-muted-foreground text-sm md:text-base">
-                                    This post is related to a launch or promotion. Submit an inquiry and our team will share complete details, availability, and pricing guidance.
-                                </p>
-                            </div>
-
-                            <div className="mb-6 flex flex-col sm:flex-row gap-3">
-                                <Link href="/find-dealer"
-                                    className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-primary text-primary font-semibold text-sm hover:bg-primary hover:text-primary-foreground transition-colors"
-                                 prefetch={false}>
-                                    Find Dealers Near You
+                        <div className="panel mx-auto mt-8 max-w-3xl p-4 md:p-6">
+                            <h2 className="display title-md">{newsInquiry.title}</h2>
+                            <p className="mt-2 text-muted-foreground">
+                                {newsInquiry.text}
+                            </p>
+                            <div className="my-4">
+                                <Link href="/find-dealer" prefetch={false} className="link inline-flex min-h-11 items-center gap-1.5">
+                                    Find dealers near you
+                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                 </Link>
                             </div>
-
                             <NewsInquiryForm
                                 newsTitle={post.title}
                                 newsSlug={post.slug}
@@ -293,21 +269,27 @@ export default async function NewsDetailPage({ params }: PageProps) {
                     )}
 
                     {related.length > 0 && (
-                        <div className="mt-10 rounded-xl border bg-card p-6 md:p-8">
-                            <h2 className="font-display font-bold text-xl text-foreground mb-5">Related Articles</h2>
-                            <div className="space-y-3">
+                        <div className="mx-auto mt-8 max-w-4xl">
+                            <h2 className="display title-md">Related articles</h2>
+                            <ul className="mt-4 divide-y divide-border border-y border-border">
                                 {related.map((item) => (
-                                    <Link key={item.id}
-                                        href={`/news/${item.slug}`}
-                                        className="block rounded-lg border px-4 py-3 hover:bg-muted/50 transition-colors"
-                                     prefetch={false}>
-                                        <p className="font-semibold text-foreground">{item.title}</p>
-                                        <p className="text-xs text-muted-foreground mt-1">
-                                            {formatDate(item.published_at ?? item.created_at)}
-                                        </p>
-                                    </Link>
+                                    <li key={item.id}>
+                                        <Link
+                                            href={`/news/${item.slug}`}
+                                            prefetch={false}
+                                            className="group flex items-center justify-between gap-4 py-4"
+                                        >
+                                            <span>
+                                                <span className="title-sm block group-hover:text-primary">{item.title}</span>
+                                                <span className="mt-1 block text-sm text-muted-foreground">
+                                                    {formatDate(item.published_at ?? item.created_at)}
+                                                </span>
+                                            </span>
+                                            <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                                        </Link>
+                                    </li>
                                 ))}
-                            </div>
+                            </ul>
                         </div>
                     )}
                 </div>

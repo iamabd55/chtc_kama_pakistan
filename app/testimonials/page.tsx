@@ -1,5 +1,6 @@
-import { createPublicServerClient } from "@/lib/supabase/publicServer";
-import { fetchApprovedTestimonials } from "@/lib/testimonials";
+import { getTestimonials } from "@/lib/public-data";
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
+import PageHero from "@/components/site/PageHero";
 import TestimonialsSection from "@/components/testimonials/TestimonialsSection";
 import TestimonialSubmitForm from "@/components/testimonials/TestimonialSubmitForm";
 
@@ -30,33 +31,21 @@ export default async function TestimonialsPage({ searchParams }: TestimonialsPag
             ? errorMessages[errorKey] || decodeURIComponent(errorKey)
             : null;
 
-    const supabase = createPublicServerClient();
-    const testimonials = await fetchApprovedTestimonials(supabase);
+    const [testimonials, { testimonials: header }, { review }] = await Promise.all([
+        getTestimonials().catch(() => []),
+        getSiteContent("pageHeaders"),
+        getSiteContent("messages"),
+    ]);
 
     return (
         <>
-            <section className="py-16 bg-kama-gradient">
-                <div className="container text-center">
-                    <p className="mb-3 text-[11px] font-display font-semibold uppercase tracking-[0.28em] text-white/55">
-                        Customer stories
-                    </p>
-                    <h1 className="text-4xl md:text-5xl font-display font-bold text-primary-foreground mb-4">
-                        Testimonials
-                    </h1>
-                    <p className="text-primary-foreground/75 max-w-2xl mx-auto text-base">
-                        Real feedback from businesses that rely on our commercial vehicles and nationwide support.
-                    </p>
-                </div>
-            </section>
+            <PageHero title={header.title} text={header.text} />
 
-            <TestimonialsSection items={testimonials} showViewAll={false} className="pt-12 pb-8" />
+            <TestimonialsSection items={testimonials} showViewAll={false} className="py-8 md:py-10" />
 
-            <section id="share-review" className="bg-muted/40 py-16 md:py-20 border-t scroll-mt-24">
+            <section id="share-review" className="scroll-mt-24 border-t border-border bg-tint section-sm">
                 <div className="container max-w-2xl">
-                    <TestimonialSubmitForm
-                        initialSuccess={initialSuccess}
-                        initialError={initialError}
-                    />
+                    <TestimonialSubmitForm copy={review} initialSuccess={initialSuccess} initialError={initialError} />
                 </div>
             </section>
         </>

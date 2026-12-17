@@ -1,4 +1,5 @@
 "use client";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import Image from 'next/image';
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
@@ -109,6 +110,7 @@ export default function AdminTeamPage() {
 
         if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
         else {
+            await revalidateSitePages();
             toast({ title: editing.id ? "Member updated" : "Member added" });
             setOpen(false);
             setEditing(null);
@@ -124,6 +126,7 @@ export default function AdminTeamPage() {
         const { error } = await adminDb.from("team_members").delete().eq("id", id);
         if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
         else {
+            await revalidateSitePages();
             toast({ title: "Member deleted" });
             fetchData();
         }

@@ -1,4 +1,5 @@
 "use client";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import Image from 'next/image';
 import { useEffect, useRef, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
@@ -335,6 +336,7 @@ const AdminNews = () => {
             if (error) {
                 toast({ title: "Error", description: error.message, variant: "destructive" });
             } else {
+                await revalidateSitePages();
                 // Cleanup old thumbnail if replaced
                 const prevPath = extractStoragePath(previousThumbnail);
                 const nextPath = extractStoragePath(payload.thumbnail);
@@ -353,7 +355,10 @@ const AdminNews = () => {
         } else {
             const { error } = await adminDb.from("news_posts").insert(payload);
             if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-            else toast({ title: "Post published ✓" });
+            else {
+                await revalidateSitePages();
+                toast({ title: "Post published ✓" });
+            }
         }
 
         setSaving(false);
@@ -381,7 +386,11 @@ const AdminNews = () => {
 
         const { error } = await adminDb.from("news_posts").delete().eq("id", id);
         if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-        else { toast({ title: "Post deleted" }); fetchData(); }
+        else {
+            await revalidateSitePages();
+            toast({ title: "Post deleted" });
+            fetchData();
+        }
     };
 
     // ── Table columns ─────────────────────────────────────────────────────────

@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
+import { RotateCcw } from "@/components/site/icons";
+
+const LINKS = [
+    { href: "/products", label: "Products" },
+    { href: "/find-dealer", label: "Find a dealer" },
+    { href: "/contact", label: "Contact us" },
+];
 
 export default function GlobalError({
     error,
@@ -14,40 +22,22 @@ export default function GlobalError({
     }, [error]);
 
     return (
-        <section className="min-h-[60vh] flex items-center justify-center py-20">
-            <div className="container max-w-lg text-center">
-                <div className="bg-card border rounded-2xl p-10 shadow-lg">
-                    <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-red-500/10 flex items-center justify-center">
-                        <svg
-                            className="w-8 h-8 text-red-500"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.5}
-                            stroke="currentColor"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
-                            />
-                        </svg>
-                    </div>
-                    <h2 className="font-display text-2xl font-bold text-foreground mb-3">
-                        Something Went Wrong
-                    </h2>
-                    <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
-                        An unexpected error occurred. Please try again, or contact our
-                        support team if the issue persists.
-                    </p>
-                    <button
-                        onClick={reset}
-                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-kama-blue-dark transition-colors"
-                    >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182" />
-                        </svg>
-                        Try Again
+        <section className="section">
+            <div className="container">
+                <h1 className="display title-lg">Something went wrong</h1>
+                <p className="lede mt-4 max-w-xl">
+                    An unexpected error occurred. Please try again, or reach our team if the problem continues.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <button type="button" onClick={reset} className="btn btn-primary">
+                        <RotateCcw aria-hidden="true" />
+                        Try again
                     </button>
+                    {LINKS.map((item) => (
+                        <Link key={item.href} href={item.href} prefetch={false} className="link inline-flex min-h-11 items-center">
+                            {item.label}
+                        </Link>
+                    ))}
                 </div>
             </div>
         </section>

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "@/components/site/icons";
+import FormStatus, { FieldError } from "@/components/site/FormStatus";
 
 type FormValues = {
     full_name: string;
@@ -160,114 +162,83 @@ export default function NewsInquiryForm({
         }
     };
 
+    const fieldProps = (field: keyof FormValues) => ({
+        id: `news-${field}`,
+        name: field,
+        "aria-invalid": Boolean(visibleErrors[field]) || undefined,
+        "aria-describedby": visibleErrors[field] ? `news-${field}-error` : undefined,
+        onBlur: () => setTouched((prev) => ({ ...prev, [field]: true })),
+        className: "field",
+    });
+
     return (
         <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             {success && (
-                <div className="rounded-md border border-green-500/30 bg-green-500/10 px-4 py-3 text-green-700">
-                    <p className="font-semibold text-base mb-3">{success}</p>
+                <FormStatus kind="success" title={success}>
                     {reference && (
-                        <Link href={`/track-inquiry?ref=${encodeURIComponent(reference)}`} className="inline-block px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-md text-sm transition-colors">
-                            Go to Tracker →
+                        <Link href={`/track-inquiry?ref=${encodeURIComponent(reference)}`} className="link inline-flex min-h-11 items-center gap-1.5">
+                            Go to tracker
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
                     )}
-                </div>
+                </FormStatus>
             )}
 
-            {serverError && (
-                <div className="rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700">
-                    {serverError}
-                </div>
-            )}
+            {serverError && <FormStatus kind="error" title={serverError} />}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                    <input
-                        name="full_name"
-                        type="text"
-                        value={values.full_name}
-                        onChange={(e) => setFieldValue("full_name", e.target.value)}
-                        onBlur={() => setTouched((prev) => ({ ...prev, full_name: true }))}
-                        required
-                        placeholder="Full Name *"
-                        className="w-full px-4 py-3 border rounded-lg bg-background text-foreground text-sm"
-                    />
-                    {visibleErrors.full_name && (
-                        <p className="mt-1.5 text-xs text-red-600">{visibleErrors.full_name}</p>
-                    )}
+                    <label htmlFor="news-full_name" className="field-label">Full name</label>
+                    <input {...fieldProps("full_name")} type="text" value={values.full_name} onChange={(e) => setFieldValue("full_name", e.target.value)} required autoComplete="name" />
+                    {visibleErrors.full_name && <FieldError id="news-full_name-error">{visibleErrors.full_name}</FieldError>}
                 </div>
 
                 <div>
+                    <label htmlFor="news-phone" className="field-label">Phone</label>
                     <input
-                        name="phone"
+                        {...fieldProps("phone")}
                         type="tel"
                         value={values.phone}
-                        onChange={(e) =>
-                            setFieldValue("phone", e.target.value.replace(/\D/g, "").slice(0, 11))
-                        }
-                        onBlur={() => setTouched((prev) => ({ ...prev, phone: true }))}
+                        onChange={(e) => setFieldValue("phone", e.target.value.replace(/\D/g, "").slice(0, 11))}
                         required
                         inputMode="numeric"
-                        placeholder="Phone *"
-                        className="w-full px-4 py-3 border rounded-lg bg-background text-foreground text-sm"
+                        autoComplete="tel"
+                        placeholder="03XXXXXXXXX"
                     />
                     {visibleErrors.phone ? (
-                        <p className="mt-1.5 text-xs text-red-600">{visibleErrors.phone}</p>
+                        <FieldError id="news-phone-error">{visibleErrors.phone}</FieldError>
                     ) : (
-                        <p className="mt-1.5 text-xs text-muted-foreground">Use 11 digits (03XXXXXXXXX)</p>
-                    )}
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <input
-                        name="email"
-                        type="email"
-                        value={values.email}
-                        onChange={(e) => setFieldValue("email", e.target.value)}
-                        onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
-                        placeholder="Email"
-                        className="w-full px-4 py-3 border rounded-lg bg-background text-foreground text-sm"
-                    />
-                    {visibleErrors.email && (
-                        <p className="mt-1.5 text-xs text-red-600">{visibleErrors.email}</p>
+                        <p className="mt-1.5 text-sm text-muted-foreground">Use 11 digits (03XXXXXXXXX)</p>
                     )}
                 </div>
 
                 <div>
-                    <input
-                        name="city"
-                        type="text"
-                        value={values.city}
-                        onChange={(e) => setFieldValue("city", e.target.value)}
-                        onBlur={() => setTouched((prev) => ({ ...prev, city: true }))}
-                        required
-                        placeholder="City *"
-                        className="w-full px-4 py-3 border rounded-lg bg-background text-foreground text-sm"
-                    />
-                    {visibleErrors.city && (
-                        <p className="mt-1.5 text-xs text-red-600">{visibleErrors.city}</p>
-                    )}
+                    <label htmlFor="news-email" className="field-label">Email (optional)</label>
+                    <input {...fieldProps("email")} type="email" value={values.email} onChange={(e) => setFieldValue("email", e.target.value)} autoComplete="email" />
+                    {visibleErrors.email && <FieldError id="news-email-error">{visibleErrors.email}</FieldError>}
+                </div>
+
+                <div>
+                    <label htmlFor="news-city" className="field-label">City</label>
+                    <input {...fieldProps("city")} type="text" value={values.city} onChange={(e) => setFieldValue("city", e.target.value)} required autoComplete="address-level2" />
+                    {visibleErrors.city && <FieldError id="news-city-error">{visibleErrors.city}</FieldError>}
                 </div>
             </div>
 
             <div>
+                <label htmlFor="news-message" className="field-label">Your question or requirements (optional)</label>
                 <textarea
+                    id="news-message"
                     name="message"
-                    rows={4}
+                    rows={3}
                     value={values.message}
                     onChange={(e) => setFieldValue("message", e.target.value)}
-                    placeholder="Your question or requirements"
-                    className="w-full px-4 py-3 border rounded-lg bg-background text-foreground text-sm"
+                    className="field"
                 />
             </div>
 
-            <button
-                type="submit"
-                disabled={submitting}
-                className="px-8 py-3 bg-primary text-primary-foreground text-sm font-semibold rounded-md hover:bg-kama-blue-dark transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
-            >
-                {submitting ? "Submitting..." : "Submit Inquiry"}
+            <button type="submit" disabled={submitting} className="btn btn-primary">
+                {submitting ? "Submitting..." : "Submit inquiry"}
             </button>
         </form>
     );

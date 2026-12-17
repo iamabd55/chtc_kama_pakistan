@@ -1,4 +1,5 @@
 "use client";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import Image from "next/image";
 import { useEffect, useState, useRef } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
@@ -116,6 +117,7 @@ const AdminCategories = () => {
             const { error } = await adminDb.from("categories").update(payload).eq("id", editing.id);
             if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
             else {
+                await revalidateSitePages();
                 if (previousSlug && previousSlug !== slug) {
                     const storageError = await deleteCategoryStorage(adminDb, { slug: previousSlug });
                     if (storageError) {
@@ -135,7 +137,11 @@ const AdminCategories = () => {
         } else {
             const { error } = await adminDb.from("categories").insert(payload);
             if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-            else { toast({ title: "Category created" }); resetUpload(); }
+            else {
+                await revalidateSitePages();
+                toast({ title: "Category created" });
+                resetUpload();
+            }
         }
         setSaving(false);
         setDialogOpen(false);
@@ -164,7 +170,11 @@ const AdminCategories = () => {
 
         const { error } = await adminDb.from("categories").delete().eq("id", id);
         if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-        else { toast({ title: "Category deleted" }); fetchData(); }
+        else {
+            await revalidateSitePages();
+            toast({ title: "Category deleted" });
+            fetchData();
+        }
     };
 
     const columns = [

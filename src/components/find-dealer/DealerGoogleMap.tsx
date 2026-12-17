@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import type { Dealer } from "@/lib/supabase/types";
+import { escapeHtml } from "./escapeHtml";
+
+const MARKER_COLOR = "#1466C4";
 
 interface DealerGoogleMapProps {
     mapCenter: [number, number];
@@ -68,6 +71,7 @@ export default function DealerGoogleMap({ mapCenter, dealers }: DealerGoogleMapP
                     mapTypeControl: false,
                     streetViewControl: false,
                     fullscreenControl: true,
+                    gestureHandling: "cooperative",
                 });
             } catch {
                 // Fail silently; parent component provides map context.
@@ -101,10 +105,18 @@ export default function DealerGoogleMap({ mapCenter, dealers }: DealerGoogleMapP
                 map: mapRef.current,
                 position: { lat, lng },
                 title: dealer.name,
+                icon: {
+                    path: window.google.maps.SymbolPath.CIRCLE,
+                    scale: 8,
+                    fillColor: MARKER_COLOR,
+                    fillOpacity: 0.9,
+                    strokeColor: "#ffffff",
+                    strokeWeight: 2,
+                },
             });
 
             const infoWindow = new window.google.maps.InfoWindow({
-                content: `<div style=\"font-size:12px;line-height:1.4\"><strong>${dealer.name}</strong><br/>${dealer.city}, ${dealer.province}<br/>${dealer.phone}</div>`,
+                content: `<div style="font-size:14px;line-height:1.5"><strong>${escapeHtml(dealer.name)}</strong><br/>${escapeHtml(dealer.city)}, ${escapeHtml(dealer.province)}<br/>${escapeHtml(dealer.phone)}</div>`,
             });
 
             marker.addListener("click", () => {
@@ -126,5 +138,5 @@ export default function DealerGoogleMap({ mapCenter, dealers }: DealerGoogleMapP
         }
     }, [dealers, mapCenter]);
 
-    return <div ref={containerRef} className="h-full w-full" aria-label="Dealer map" />;
+    return <div ref={containerRef} className="h-full w-full" role="region" aria-label="Dealer map" />;
 }

@@ -1,10 +1,13 @@
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Download, Phone, ChevronRight, Truck, Star } from "lucide-react";
+import { Download, WhatsApp, ChevronRight, ArrowRight } from "@/components/site/icons";
 import { notFound, redirect } from "next/navigation";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import { getStorageUrl } from "@/lib/supabase/storage";
 import type { Product, Category } from "@/lib/supabase/types";
+import PageHero from "@/components/site/PageHero";
+import ProductCard, { BRAND_LABELS } from "@/components/site/ProductCard";
 import ProductGallery from "@/components/products/ProductGallery";
 import ProductInquiryForm from "@/components/products/ProductInquiryForm";
 import { buildPageMetadata } from "@/lib/seo";
@@ -60,21 +63,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     });
 }
 
-const BRAND_LABELS: Record<string, string> = {
-    kama: "Kama",
-    kinwin: "Kinwin",
-    chtc: "CHTC",
-    joylong: "Joylong",
-};
+const IMAGE_FILE = /\.(png|jpe?g|webp|avif)$/i;
+const SEAT_LAYOUT_FILE = /seat-layout-diagram\.(png|jpe?g|webp|avif)$/i;
 
-const STORAGE_GALLERY_BY_SLUG: Record<string, string> = {
-    "coaster-c7": "products/chtc/coaster-c7",
-    "labor-bus-9m": "products/kinwin/labor-bus-9m",
-};
-
-const SEAT_LAYOUT_BY_SLUG: Record<string, string> = {
-    "bus-12m": "products/kinwin/bus-12m",
-};
+/** Storage folder that holds a product's files, taken from the thumbnail path. */
+function getStorageFolder(thumbnail: string): string | null {
+    if (!thumbnail || /^https?:\/\//i.test(thumbnail)) return null;
+    const index = thumbnail.lastIndexOf("/");
+    return index > 0 ? thumbnail.slice(0, index) : null;
+}
 
 function getImageLabel(path: string): string {
     const filename = path.split("/").pop() ?? "image";
@@ -104,8 +101,11 @@ export default async function ProductDetailPage({ params }: PageProps) {
     if (product.brand === "joylong") {
         redirect("/brands/joylong");
     }
-    const siteSettings = await getPublicSiteSettings();
-    const whatsappNumber = String(siteSettings?.whatsapp_number ?? "923008665060").replace(/[^\d]/g, "") || "923008665060";
+    const [siteSettings, { product: copy }] = await Promise.all([getPublicSiteSettings(), getSiteContent("messages")]);
+    const whatsappNumber = String(siteSettings?.whatsapp_number ?? "").replace(/[^\d]/g, "");
+    const whatsappHref = whatsappNumber
+        ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello, I would like to know more about the ${product.name}.`)}`
+        : null;
 
     // Parse specs
     const specs = product.specs as Record<string, string | number>;
@@ -124,199 +124,139 @@ export default async function ProductDetailPage({ params }: PageProps) {
     const related = (relatedData ?? []) as Pick<Product, "id" | "name" | "slug" | "brand" | "thumbnail" | "short_description" | "model_year" | "is_featured">[];
 
     const dbExtraImages = Array.from(new Set((product.images ?? []).filter(Boolean)));
-    const storageGalleryPath = dbExtraImages.length === 0 ? STORAGE_GALLERY_BY_SLUG[product.slug] : undefined;
+    const storageFolder = getStorageFolder(product.thumbnail);
 
-    let storageExtraImagePaths: string[] = [];
-    if (storageGalleryPath) {
-        const thumbnailName = product.thumbnail.split("/").pop()?.toLowerCase();
-
+    let storageImageNames: string[] = [];
+    if (storageFolder) {
         const { data: storageFiles } = await supabase.storage
             .from("images")
-            .list(storageGalleryPath, {
+            .list(storageFolder, {
                 limit: 100,
                 sortBy: { column: "name", order: "asc" },
             });
-
-        storageExtraImagePaths = (storageFiles ?? [])
-            .map((file) => file.name)
-            .filter((name) => {
-                const lower = name.toLowerCase();
-                if (thumbnailName && lower === thumbnailName) return false;
-                if (/-main\.(png|jpe?g|webp|avif)$/i.test(lower)) return false;
-                return /\.(png|jpe?g|webp|avif)$/i.test(name);
-            })
-            .map((name) => `${storageGalleryPath}/${name}`);
+        storageImageNames = (storageFiles ?? []).map((file) => file.name).filter((name) => IMAGE_FILE.test(name));
     }
 
-    const seatLayoutFolder = SEAT_LAYOUT_BY_SLUG[product.slug];
-    let seatLayoutImagePath: string | null = null;
-    if (seatLayoutFolder) {
-        const { data: layoutFiles } = await supabase.storage
-            .from("images")
-            .list(seatLayoutFolder, {
-                limit: 100,
-                sortBy: { column: "name", order: "asc" },
-            });
+    const seatLayoutName = storageImageNames.find((name) => SEAT_LAYOUT_FILE.test(name));
+    const seatLayoutImagePath = storageFolder && seatLayoutName ? `${storageFolder}/${seatLayoutName}` : null;
 
-        const seatLayoutFile = (layoutFiles ?? []).find((file) =>
-            /seat-layout-diagram\.(png|jpe?g|webp|avif)$/i.test(file.name)
-        );
-
-        if (seatLayoutFile) {
-            seatLayoutImagePath = `${seatLayoutFolder}/${seatLayoutFile.name}`;
-        }
-    }
+    const thumbnailName = product.thumbnail.split("/").pop()?.toLowerCase();
+    const storageExtraImagePaths =
+        dbExtraImages.length === 0 && storageFolder
+            ? storageImageNames
+                  .filter((name) => {
+                      const lower = name.toLowerCase();
+                      if (thumbnailName && lower === thumbnailName) return false;
+                      if (/-main\.(png|jpe?g|webp|avif)$/i.test(lower)) return false;
+                      return name !== seatLayoutName;
+                  })
+                  .map((name) => `${storageFolder}/${name}`)
+            : [];
 
     const galleryExtraImages = dbExtraImages.length > 0 ? dbExtraImages : storageExtraImagePaths;
 
     return (
         <>
-            {/* Breadcrumb + Hero */}
-            <section className="py-10 md:py-14 bg-kama-gradient relative overflow-hidden">
-                <div className="absolute -top-20 -right-20 w-72 h-72 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+            <PageHero
+                compact
+                title={product.name}
+                text={product.short_description}
+                back={{ href: `/products/${categorySlug}`, label: `Back to ${product.category?.name ?? "products"}` }}
+                meta={
+                    <>
+                        <span>{BRAND_LABELS[product.brand] ?? product.brand}</span>
+                        {product.model_year && <span>Model {product.model_year}</span>}
+                        {product.is_featured && <span className="tag tag-gold">Featured</span>}
+                    </>
+                }
+            />
 
-                <div className="container relative z-10">
-                    <nav className="flex items-center gap-2 text-sm text-primary-foreground/50 mb-6 flex-wrap">
-                        <Link href="/products" className="hover:text-primary-foreground transition-colors">Products</Link>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                        <Link href={`/products/${categorySlug}`} className="hover:text-primary-foreground transition-colors" prefetch={false}>{product.category?.name}</Link>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                        <span className="text-primary-foreground font-medium">{product.name}</span>
-                    </nav>
-                    <h1 className="text-3xl md:text-5xl font-display font-bold text-primary-foreground tracking-tight">{product.name}</h1>
-                    {product.short_description && (
-                        <p className="text-primary-foreground/70 max-w-2xl mt-3 text-base md:text-lg leading-relaxed">{product.short_description}</p>
-                    )}
-                    <div className="flex items-center gap-3 mt-5">
-                        <span className="bg-white/15 backdrop-blur-sm text-primary-foreground px-3 py-1 rounded-full text-sm font-semibold uppercase tracking-wide">
-                            {BRAND_LABELS[product.brand] ?? product.brand}
-                        </span>
-                        {product.model_year && (
-                            <span className="text-primary-foreground/50 text-sm">Model {product.model_year}</span>
-                        )}
-                        {product.is_featured && (
-                            <span className="bg-accent/90 text-accent-foreground text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center gap-1">
-                                <Star className="w-3 h-3" fill="currentColor" />
-                                Featured
-                            </span>
-                        )}
-                    </div>
-                </div>
-            </section>
-
-            {/* Main content */}
-            <section className="py-12 md:py-16">
+            <section className="section-sm pt-3">
                 <div className="container">
-                    <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-14">
-                        {/* Left: Image Gallery */}
-                        <div className="lg:col-span-3">
+                    <nav aria-label="Breadcrumb" className="mb-3 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
+                        <ol className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                            <li><Link href="/products" className="link">Products</Link></li>
+                            <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
+                            <li><Link href={`/products/${categorySlug}`} className="link" prefetch={false}>{product.category?.name}</Link></li>
+                            <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
+                            <li aria-current="page" className="font-semibold text-foreground">{product.name}</li>
+                        </ol>
+                    </nav>
+
+                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-8">
+                        <div>
                             <ProductGallery
                                 thumbnail={getStorageUrl(product.thumbnail)}
                                 images={galleryExtraImages.map((img) => getStorageUrl(img))}
                                 name={product.name}
-                                preserveMainImage={product.slug === "coaster-c7"}
                             />
                         </div>
 
-                        {/* Right: Actions + Quick specs */}
-                        <div className="lg:col-span-2 space-y-5">
-                            {/* CTA Card */}
-                            <div className="bg-card border rounded-xl p-6 space-y-4 shadow-sm">
-                                <div className="flex items-center gap-3 mb-1">
-                                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                                        <Truck className="w-5 h-5 text-primary" />
-                                    </div>
-                                    <div>
-                                        <h2 className="font-display font-bold text-lg text-foreground">Interested in this vehicle?</h2>
-                                        <p className="text-muted-foreground text-xs">Get pricing & availability</p>
-                                    </div>
-                                </div>
-                                <div className="space-y-2.5">
-                                    <Link href={`/get-quote?product=${product.slug}`}
-                                        className="flex items-center justify-center gap-2 w-full py-3 bg-primary text-primary-foreground font-display font-semibold text-sm uppercase tracking-wider rounded-lg hover:bg-kama-blue-dark transition-colors"
-                                     prefetch={false}>
-                                        Get a Quote
+                        <aside className="lg:sticky lg:top-28 lg:self-start">
+                            <div className="panel space-y-4 p-4 md:p-5">
+                                <h2 className="display title-md">{copy.panelTitle}</h2>
+                                <div className="grid gap-2 sm:grid-cols-2 [&>:first-child]:col-span-full [&>:last-child:nth-child(even)]:col-span-full [&>*]:px-2">
+                                    <Link href={`/get-quote?product=${product.slug}`} className="btn btn-primary w-full" prefetch={false}>
+                                        Get a quote
+                                        <ArrowRight className="btn-arrow" aria-hidden="true" />
                                     </Link>
-                                    <a
-                                        href="#product-inquiry"
-                                        className="flex items-center justify-center gap-2 w-full py-3 border-2 border-primary text-primary font-display font-semibold text-sm uppercase tracking-wider rounded-lg hover:bg-primary hover:text-primary-foreground transition-colors"
-                                    >
-                                        Ask a Question
+                                    <a href="#product-inquiry" className="btn btn-outline w-full">
+                                        Ask a question
                                     </a>
-                                    <a
-                                        href={`https://wa.me/${whatsappNumber}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center justify-center gap-2 w-full py-3 bg-green-600 text-white font-display font-semibold text-sm uppercase tracking-wider rounded-lg hover:bg-green-700 transition-colors"
-                                    >
-                                        <Phone className="w-4 h-4" />
-                                        WhatsApp
-                                    </a>
+                                    {whatsappHref && (
+                                        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">
+                                            <WhatsApp aria-hidden="true" />
+                                            WhatsApp
+                                            <span className="sr-only"> (opens in a new tab)</span>
+                                        </a>
+                                    )}
                                     {product.brochure_url && (
-                                        <a
-                                            href={product.brochure_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="flex items-center justify-center gap-2 w-full py-3 border-2 border-primary text-primary font-display font-semibold text-sm uppercase tracking-wider rounded-lg hover:bg-primary hover:text-primary-foreground transition-colors"
-                                        >
-                                            <Download className="w-4 h-4" />
-                                            Download Brochure
+                                        <a href={product.brochure_url} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">
+                                            <Download aria-hidden="true" />
+                                            Download brochure
+                                            <span className="sr-only"> (opens in a new tab)</span>
                                         </a>
                                     )}
                                 </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed border-t pt-3">
-                                    <span className="font-semibold text-foreground">Get a Quote:</span> pricing and delivery offer.
-                                    <span className="mx-1.5">|</span>
-                                    <span className="font-semibold text-foreground">Ask a Question:</span> technical details and product guidance.
+                                <p className="border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground">
+                                    {copy.panelText}
                                 </p>
-                            </div>
 
-                            {/* Quick features */}
-                            {product.features.length > 0 && (
-                                <div className="bg-card border rounded-xl p-6 shadow-sm">
-                                    <h3 className="font-display font-bold text-lg text-foreground mb-4">Key Features</h3>
-                                    <ul className="space-y-2.5">
-                                        {product.features.map((feature, i) => (
-                                            <li key={i} className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 mt-1.5" />
-                                                {feature}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-                        </div>
+                                {product.features.length > 0 && (
+                                    <div className="border-t border-border pt-4">
+                                        <h3 className="display title-sm mb-3">Key features</h3>
+                                        <ul className="space-y-1.5">
+                                            {product.features.map((feature, i) => (
+                                                <li key={i} className="flex items-start gap-3 text-[0.9375rem]">
+                                                    <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-primary" aria-hidden="true" />
+                                                    {feature}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+                            </div>
+                        </aside>
                     </div>
 
                     {galleryExtraImages.length > 0 && (
-                        <div className="mt-14 md:mt-20">
-                            <div className="mb-7">
-                                <p className="text-accent font-display font-bold text-xs uppercase tracking-[0.25em] mb-2">Visual Tour</p>
-                                <h2 className="text-2xl md:text-3xl font-display font-bold text-foreground">Interior, Driving & Exterior Gallery</h2>
-                                <p className="text-muted-foreground mt-2 text-sm md:text-base max-w-3xl">
-                                    Explore detailed interior, driving and exterior views of the {product.name}.
-                                </p>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
-                                {galleryExtraImages.map((path, index) => (
-                                    <figure
-                                        key={path}
-                                        className={`group relative overflow-hidden rounded-xl border bg-muted ${
-                                            index === 0 ? "md:col-span-2 aspect-[16/8]" : "aspect-[16/10]"
-                                        }`}
-                                    >
-                                        <Image
-                                            src={getStorageUrl(path)}
-                                            alt={`${product.name} ${getImageLabel(path)}`}
-                                            fill
-                                            className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                                            sizes={index === 0 ? "(max-width: 768px) 100vw, 80vw" : "(max-width: 768px) 100vw, 40vw"}
-                                         loading="lazy" />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent opacity-85" />
-                                        <figcaption className="absolute bottom-3 left-3 right-3 text-white text-xs md:text-sm font-medium tracking-wide">
-                                            {getImageLabel(path)}
-                                        </figcaption>
+                        <div className="mt-8 md:mt-10">
+                            <h2 data-words className="display title-lg">{copy.galleryTitle}</h2>
+                            <p className="lede mt-3 max-w-3xl">{copy.galleryText.replace("{name}", product.name)}</p>
+                            <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3 md:gap-5">
+                                {galleryExtraImages.map((path) => (
+                                    <figure key={path} className="min-w-0">
+                                        <div className="panel relative aspect-[4/3] w-full md:aspect-[16/10]">
+                                            <Image
+                                                src={getStorageUrl(path)}
+                                                alt={`${product.name} ${getImageLabel(path)}`}
+                                                fill
+                                                className="object-contain p-1"
+                                                sizes="(max-width: 767px) 50vw, (max-width: 1280px) 33vw, 392px"
+                                                loading="lazy"
+                                            />
+                                        </div>
+                                        <figcaption className="mt-1.5 wrap-anywhere text-sm text-muted-foreground">{getImageLabel(path)}</figcaption>
                                     </figure>
                                 ))}
                             </div>
@@ -324,96 +264,59 @@ export default async function ProductDetailPage({ params }: PageProps) {
                     )}
 
                     {seatLayoutImagePath && (
-                        <div className="mt-14 md:mt-20">
-                            <div className="mb-7">
-                                <p className="text-accent font-display font-bold text-xs uppercase tracking-[0.25em] mb-2">Planning & Comfort</p>
-                                <h2 className="text-2xl md:text-3xl font-display font-bold text-foreground">12.5m Bus Seat Layout Diagram</h2>
-                                <p className="text-muted-foreground mt-2 text-sm md:text-base max-w-3xl">
-                                    A clear top-view layout to understand cabin flow, seating distribution and entry zones.
-                                </p>
-                            </div>
-
-                            <div className="rounded-2xl border bg-gradient-to-b from-muted/40 to-background p-4 md:p-6 shadow-sm">
-                                <div className="relative w-full aspect-[21/8] rounded-xl overflow-hidden bg-card border">
-                                    <Image
-                                        src={getStorageUrl(seatLayoutImagePath)}
-                                        alt={`${product.name} seat layout diagram`}
-                                        fill
-                                        className="object-contain"
-                                        sizes="100vw"
-                                     loading="lazy" />
-                                </div>
+                        <div className="mt-8 md:mt-10">
+                            <h2 className="display title-lg">{product.name} seat layout</h2>
+                            <p className="lede mt-3 max-w-3xl">{copy.seatLayoutText}</p>
+                            <div className="relative mt-4 aspect-[21/9] max-h-80 w-full overflow-hidden rounded-[8px] border border-border bg-white">
+                                <Image
+                                    src={getStorageUrl(seatLayoutImagePath)}
+                                    alt={`${product.name} seat layout diagram`}
+                                    fill
+                                    className="object-contain p-1"
+                                    sizes="100vw"
+                                    loading="lazy"
+                                />
                             </div>
                         </div>
                     )}
 
-                    {/* Specifications table */}
                     {specEntries.length > 0 && (
-                        <div className="mt-14 md:mt-20">
-                            <h2 className="text-2xl font-display font-bold text-foreground mb-6">Specifications</h2>
-                            <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
-                                <table className="w-full">
-                                    <tbody>
-                                        {specEntries.map(([key, value], i) => (
-                                            <tr key={key} className={`${i % 2 === 0 ? "bg-muted/30" : ""} border-b last:border-0 border-border/50`}>
-                                                <td className="px-6 py-3.5 text-sm font-medium text-foreground capitalize w-1/3 border-r border-border/50">
-                                                    {key.replace(/_/g, " ")}
-                                                </td>
-                                                <td className="px-6 py-3.5 text-sm text-muted-foreground">
-                                                    {String(value)}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div className="mt-8 md:mt-10">
+                            <h2 data-words className="display title-lg">Specifications</h2>
+                            <dl className="mt-4 wrap-anywhere border-t border-border md:columns-2 md:gap-x-12">
+                                {specEntries.map(([key, value]) => (
+                                    <div key={key} className="grid break-inside-avoid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-border py-2.5">
+                                        <dt className="text-[0.9375rem] font-semibold capitalize">{key.replace(/_/g, " ")}</dt>
+                                        <dd className="break-words text-[0.9375rem] text-muted-foreground">{String(value)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
                         </div>
                     )}
 
-                    {/* Related products */}
                     {related.length > 0 && (
-                        <div className="mt-14 md:mt-20">
-                            <div className="flex items-center justify-between mb-8">
-                                <h2 className="text-2xl font-display font-bold text-foreground">More in {product.category?.name}</h2>
-                                <Link href={`/products/${categorySlug}`} className="text-primary hover:text-kama-blue-dark text-sm font-medium transition-colors flex items-center gap-1" prefetch={false}>
-                                    View All <ChevronRight className="w-4 h-4" />
+                        <div className="mt-8 md:mt-10">
+                            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                                <h2 className="display title-lg">More in {product.category?.name}</h2>
+                                <Link href={`/products/${categorySlug}`} className="link inline-flex min-h-11 items-center" prefetch={false}>
+                                    View all
                                 </Link>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div data-rise className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                 {related.map((rel) => (
-                                    <Link key={rel.id}
-                                        href={`/products/${categorySlug}/${rel.slug}`}
-                                        className="group bg-card rounded-xl border overflow-hidden hover:shadow-lg transition-all duration-300"
-                                     prefetch={false}>
-                                        <div className="aspect-[4/3] overflow-hidden bg-muted relative">
-                                            <Image
-                                                src={getStorageUrl(rel.thumbnail)}
-                                                alt={rel.name}
-                                                fill
-                                                className="object-cover group-hover:scale-105 transition-transform duration-500"
-                                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                             loading="lazy" />
-                                        </div>
-                                        <div className="p-4">
-                                            <h3 className="font-display font-bold text-foreground mb-1">{rel.name}</h3>
-                                            {rel.short_description && (
-                                                <p className="text-muted-foreground text-sm line-clamp-1">{rel.short_description}</p>
-                                            )}
-                                        </div>
-                                    </Link>
+                                    <ProductCard key={rel.id} product={rel} href={`/products/${categorySlug}/${rel.slug}`} categoryName={product.category?.name} />
                                 ))}
                             </div>
                         </div>
                     )}
 
-                    <div id="product-inquiry" className="mt-10 md:mt-12 scroll-mt-36">
-                        <div className="rounded-2xl border bg-card p-7 md:p-10 shadow-sm">
-                            <div className="max-w-3xl mb-8 md:mb-10">
-                                <p className="text-accent font-display font-bold text-xs uppercase tracking-[0.25em] mb-2">Direct Support</p>
-                                <h2 className="text-2xl md:text-3xl font-display font-bold text-foreground mb-4">Send Product Inquiry</h2>
-                                <p className="text-muted-foreground text-sm md:text-base leading-relaxed">
-                                    Use this form for technical questions, product compatibility, documentation, and guidance.
-                                    For pricing and delivery offers, use the <span className="font-semibold text-foreground">Get a Quote</span> option.
+                    <div id="product-inquiry" className="mt-8 scroll-mt-28 md:mt-10">
+                        <div className="panel grid grid-cols-1 gap-5 p-4 md:gap-8 md:p-6 lg:grid-cols-[1fr_1.4fr]">
+                            <div>
+                                <h2 className="display title-lg">{copy.inquiryTitle}</h2>
+                                <p className="lede mt-4">
+                                    {copy.inquiryText}{" "}
+                                    <Link href={`/get-quote?product=${product.slug}`} className="link" prefetch={false}>Get a quote</Link>
                                 </p>
                             </div>
                             <ProductInquiryForm
@@ -422,14 +325,6 @@ export default async function ProductDetailPage({ params }: PageProps) {
                                 returnUrl={`/products/${categorySlug}/${product.slug}`}
                             />
                         </div>
-                    </div>
-
-                    {/* Back link */}
-                    <div className="mt-12">
-                        <Link href={`/products/${categorySlug}`} className="inline-flex items-center gap-2 text-primary hover:text-kama-blue-dark font-medium transition-colors" prefetch={false}>
-                            <ArrowLeft className="w-4 h-4" />
-                            Back to {product.category?.name ?? "Products"}
-                        </Link>
                     </div>
                 </div>
             </section>
