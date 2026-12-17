@@ -1,14 +1,9 @@
-import { ArrowRight, ClipboardList, FileText } from "lucide-react";
-import { createPublicServerClient } from "@/lib/supabase/publicServer";
-
-const fieldClass =
-    "w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary";
-
-const timelineSteps = [
-    { dot: "bg-blue-600", title: "Received", desc: "submitted successfully" },
-    { dot: "bg-amber-500", title: "In Review", desc: "sales team is checking details" },
-    { dot: "bg-emerald-500", title: "Responded", desc: "quote sent back to you" },
-] as const;
+import Link from "next/link";
+import { ArrowRight } from "@/components/site/icons";
+import { getQuoteCategories, getQuoteProducts } from "@/lib/public-data";
+import { getSiteContent } from "@/lib/supabase/siteContentServer";
+import PageHero from "@/components/site/PageHero";
+import FormStatus from "@/components/site/FormStatus";
 
 export const revalidate = 60;
 
@@ -44,233 +39,129 @@ export default async function GetQuotePage({ searchParams }: GetQuotePageProps) 
         }
     })();
     const requestedProduct = resolved?.product?.trim() ?? "";
-    const supabase = createPublicServerClient();
-
-    const { data: productsData } = await supabase
-        .from("products")
-        .select("id, name, slug")
-        .eq("is_active", true)
-        .neq("brand", "joylong")
-        .order("name", { ascending: true });
-
-    const products = (productsData ?? []) as Array<{
-        id: string;
-        name: string;
-        slug: string;
-    }>;
+    const [headers, { quote: copy }, categories, products] = await Promise.all([
+        getSiteContent("pageHeaders"),
+        getSiteContent("messages"),
+        getQuoteCategories().catch(() => []),
+        getQuoteProducts().catch(() => []),
+    ]);
     const preselectedProductId =
         products.find((product) => product.slug === requestedProduct)?.id ?? "";
 
     return (
         <>
-            <section className="py-16 bg-kama-gradient">
-                <div className="container text-center">
-                    <h1 className="text-4xl md:text-5xl font-display font-bold text-primary-foreground mb-4">Get a Quote</h1>
-                    <p className="text-primary-foreground/70 max-w-xl mx-auto mb-3">Fill out the form below and our sales team will contact you with a personalized quote.</p>
-                    <p className="font-display font-semibold text-[11px] uppercase tracking-[0.25em] text-white/40">
-                        Driven by Al Nasir Motors
-                    </p>
-                </div>
-            </section>
+            <PageHero title={headers.quote.title} text={headers.quote.text} />
 
-            <section className="bg-slate-100/90 py-12 md:py-16">
-                {/* Wider container so both cards breathe */}
-                <div className="container max-w-[1400px]">
-                    <div className="flex flex-col gap-8 lg:flex-row lg:items-stretch lg:gap-8">
-
-                        {/* ── Left: Track & Submit sidebar ── fixed width on desktop */}
-                        <aside className="flex w-full shrink-0 flex-col gap-3 rounded-xl border border-slate-200/90 bg-white p-7 shadow-[0_4px_24px_rgba(15,23,42,0.07)] md:p-8 lg:w-[360px]">
-                            <div className="flex items-center gap-2.5">
-                                <ClipboardList className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-                                <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-                                    Track & Submit
-                                </span>
-                            </div>
-                            <h2 className="text-xl font-bold leading-snug text-slate-900 md:text-2xl">
-                                Request a quote and track it later with one reference.
-                            </h2>
-                            <p className="text-sm leading-relaxed text-slate-600 md:text-[15px]">
-                                Every submitted quote gets a public reference like{" "}
-                                <span className="font-semibold text-slate-900">INQ-A1B2C3D4</span>. You'll see it right
-                                away, receive it by email, and can revisit status anytime without logging in.
-                            </p>
-                            <div className="hidden lg:block rounded-xl border border-slate-200/80 bg-slate-50 p-5">
-                                <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
-                                    Status flow
-                                </p>
-                                <ul className="space-y-0">
-                                    {timelineSteps.map((step, i) => (
-                                        <li key={step.title} className="flex gap-3">
-                                            <div className="flex flex-col items-center pt-1">
-                                                <span
-                                                    className={`h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-slate-50 ${step.dot}`}
-                                                />
-                                                {i < timelineSteps.length - 1 ? (
-                                                    <div className="my-0.5 h-5 w-px shrink-0 bg-slate-200" aria-hidden />
-                                                ) : null}
-                                            </div>
-                                            <div className={`${i < timelineSteps.length - 1 ? "pb-4" : ""} min-w-0 pt-0.5`}>
-                                                <p className="text-sm text-slate-800">
-                                                    <span className="font-semibold text-slate-900">{step.title}</span>
-                                                    <span className="text-slate-600"> - {step.desc}</span>
-                                                </p>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                            <a
-                                href="/track-inquiry"
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-primary bg-white py-3 text-sm font-semibold uppercase tracking-wide text-primary transition-colors hover:bg-primary/5"
-                            >
-                                Open Tracker
-                                <ArrowRight className="h-4 w-4" />
-                            </a>
-                        </aside>
-
-                        {/* ── Right: Quote Request form ── takes all remaining width */}
-                        <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border border-slate-200/90 bg-white p-7 shadow-[0_4px_24px_rgba(15,23,42,0.07)] md:p-8">
+            <section className="section-sm pt-6 md:pt-8">
+                <div className="container grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-10">
+                    <div className="panel min-w-0 p-4 md:p-6">
+                        <div className="mb-6 space-y-4 empty:hidden">
                             {isSubmitted && (
-                                <div className="mb-5 rounded-xl border border-green-500/30 bg-green-50 px-4 py-3 text-sm text-green-900">
-                                    <p className="font-semibold">Your quote request has been submitted.</p>
-                                    {inquiryReference && (
-                                        <span className="mt-1 block font-semibold">Reference: {inquiryReference}</span>
-                                    )}
-                                    <a
+                                <FormStatus kind="success" title="Your quote request has been submitted.">
+                                    {inquiryReference && <p className="font-semibold">Reference: {inquiryReference}</p>}
+                                    <Link
                                         href={`/track-inquiry${inquiryReference ? `?ref=${encodeURIComponent(inquiryReference)}` : ""}`}
-                                        className="mt-2 inline-flex text-xs font-semibold uppercase tracking-wider text-green-800 underline underline-offset-4"
+                                        className="link inline-flex min-h-11 items-center"
                                     >
                                         Open tracker
-                                    </a>
-                                </div>
+                                    </Link>
+                                </FormStatus>
                             )}
-                            {hasError && (
-                                <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                                    {errorMessage}
-                                </div>
-                            )}
-
-                            <div className="mb-3 shrink-0">
-                                <div className="mb-3 flex items-center gap-2.5">
-                                    <FileText className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-                                    <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-                                        Quote Request
-                                    </span>
-                                </div>
-                                <h2 className="text-xl font-bold text-slate-900 md:text-2xl">Tell us what you need</h2>
-                                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600 md:text-[15px]">
-                                    Fill in the request below and we&apos;ll send pricing and availability to your email
-                                    and phone.
-                                </p>
-                            </div>
-
-                            <form className="flex flex-col gap-3" method="post" action="/api/inquiries/quote">
-                                {requestedProduct && (
-                                    <input type="hidden" name="requested_product_slug" value={requestedProduct} />
-                                )}
-
-                                {/* Row 1: Name + Company + Email */}
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                    <input
-                                        name="full_name"
-                                        type="text"
-                                        placeholder="Full Name *"
-                                        required
-                                        className={fieldClass}
-                                    />
-                                    <input
-                                        name="company_name"
-                                        type="text"
-                                        placeholder="Company Name"
-                                        className={fieldClass}
-                                    />
-                                    <input
-                                        name="email"
-                                        type="email"
-                                        placeholder="Email *"
-                                        required
-                                        className={fieldClass}
-                                    />
-                                </div>
-
-                                {/* Row 2: Phone + City + Request Type */}
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                    <input
-                                        name="phone"
-                                        type="tel"
-                                        placeholder="Phone *"
-                                        required
-                                        className={fieldClass}
-                                    />
-                                    <input
-                                        name="city"
-                                        type="text"
-                                        placeholder="City / Province *"
-                                        required
-                                        className={fieldClass}
-                                    />
-                                    <select
-                                        name="request_type"
-                                        required
-                                        className={fieldClass}
-                                        defaultValue="quote"
-                                    >
-                                        <option value="quote">Quote Request *</option>
-                                        <option value="brochure">Brochure Request *</option>
-                                    </select>
-                                </div>
-
-                                {/* Row 3: Vehicle Category + Product */}
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <select
-                                        name="vehicle_category"
-                                        required
-                                        className={fieldClass}
-                                        defaultValue=""
-                                    >
-                                        <option value="" disabled>
-                                            Vehicle Category *
-                                        </option>
-                                        <option value="Mini Trucks">Mini Trucks</option>
-                                        <option value="Light Trucks">Light Trucks</option>
-                                        <option value="Dumper Trucks">Dumper Trucks</option>
-                                        <option value="EV Trucks">EV Trucks</option>
-                                        <option value="Buses">Buses</option>
-                                        <option value="Special Vehicles">Special Vehicles</option>
-                                    </select>
-                                    <select
-                                        name="selected_product_id"
-                                        className={fieldClass}
-                                        defaultValue={preselectedProductId}
-                                    >
-                                        <option value="">Select Product (Optional)</option>
-                                        {products.map((product) => (
-                                            <option key={product.id} value={product.id}>
-                                                {product.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Row 4: Textarea - shorter now that fields are compressed above */}
-                                <textarea
-                                    name="requirements"
-                                    rows={2}
-                                    placeholder="Additional requirements"
-                                    className={`${fieldClass} resize-y min-h-[60px]`}
-                                />
-
-                                <button
-                                    type="submit"
-                                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3 text-sm font-semibold uppercase tracking-wide text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-                                >
-                                    Submit Request
-                                    <ArrowRight className="h-4 w-4" />
-                                </button>
-                            </form>
+                            {hasError && <FormStatus kind="error" title={errorMessage} />}
                         </div>
 
+                        <h2 data-words className="display title-md">{copy.formTitle}</h2>
+                        <p className="mb-4 mt-2 text-[0.9375rem] text-muted-foreground">
+                            {copy.formText}
+                        </p>
+
+                        <form className="grid grid-cols-1 gap-4 sm:grid-cols-2" method="post" action="/api/inquiries/quote">
+                            {requestedProduct && <input type="hidden" name="requested_product_slug" value={requestedProduct} />}
+
+                            <div>
+                                <label htmlFor="gq-full_name" className="field-label">Full name *</label>
+                                <input id="gq-full_name" name="full_name" type="text" autoComplete="name" required className="field" />
+                            </div>
+                            <div>
+                                <label htmlFor="gq-company_name" className="field-label">Company name</label>
+                                <input id="gq-company_name" name="company_name" type="text" autoComplete="organization" className="field" />
+                            </div>
+                            <div>
+                                <label htmlFor="gq-email" className="field-label">Email *</label>
+                                <input id="gq-email" name="email" type="email" autoComplete="email" required className="field" />
+                            </div>
+                            <div>
+                                <label htmlFor="gq-phone" className="field-label">Phone *</label>
+                                <input id="gq-phone" name="phone" type="tel" autoComplete="tel" required className="field" />
+                            </div>
+                            <div>
+                                <label htmlFor="gq-city" className="field-label">City or province *</label>
+                                <input id="gq-city" name="city" type="text" autoComplete="address-level2" required className="field" />
+                            </div>
+                            <div>
+                                <label htmlFor="gq-request_type" className="field-label">Request type *</label>
+                                <select id="gq-request_type" name="request_type" required className="field" defaultValue="quote">
+                                    <option value="quote">Quote request</option>
+                                    <option value="brochure">Brochure request</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label htmlFor="gq-vehicle_category" className="field-label">Vehicle category *</label>
+                                <select id="gq-vehicle_category" name="vehicle_category" required className="field" defaultValue="">
+                                    <option value="" disabled>Select a category</option>
+                                    {categories.map((category) => (
+                                        <option key={category.id} value={category.name}>
+                                            {category.name}
+                                        </option>
+                                    ))}
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label htmlFor="gq-selected_product_id" className="field-label">Product (optional)</label>
+                                <select id="gq-selected_product_id" name="selected_product_id" className="field" defaultValue={preselectedProductId}>
+                                    <option value="">Select a product</option>
+                                    {products.map((product) => (
+                                        <option key={product.id} value={product.id}>
+                                            {product.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="sm:col-span-2">
+                                <label htmlFor="gq-requirements" className="field-label">Additional requirements</label>
+                                <textarea id="gq-requirements" name="requirements" rows={3} className="field" />
+                            </div>
+                            <div className="sm:col-span-2">
+                                <button type="submit" className="btn btn-primary w-full sm:w-auto">
+                                    Submit request
+                                    <ArrowRight className="btn-arrow" aria-hidden="true" />
+                                </button>
+                            </div>
+                        </form>
                     </div>
+
+                    <aside className="min-w-0 lg:pt-6">
+                        <h2 className="display title-md">{copy.trackTitle}</h2>
+                        <p className="mt-2 text-[0.9375rem] text-muted-foreground">
+                            {copy.trackText}
+                        </p>
+                        <ol className="mt-5 divide-y divide-border border-y border-border">
+                            {copy.steps.map((step, i) => (
+                                <li key={step.title} className="flex gap-3 py-3">
+                                    <span className="display title-sm w-6 shrink-0 text-primary" aria-hidden="true">{i + 1}</span>
+                                    <div>
+                                        <p className="font-semibold">{step.title}</p>
+                                        <p className="text-[0.9375rem] text-muted-foreground">{step.text}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                        <Link href="/track-inquiry" className="btn btn-outline mt-5 w-full sm:w-auto">
+                            Open tracker
+                            <ArrowRight className="btn-arrow" aria-hidden="true" />
+                        </Link>
+                    </aside>
                 </div>
             </section>
         </>
