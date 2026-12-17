@@ -1,4 +1,4 @@
-import { getCareer, getCareers } from "@/lib/public-data";
+import { getCareer } from "@/lib/public-data";
 import { notFound } from "next/navigation";
 import { Upload } from "@/components/site/icons";
 import PageHero from "@/components/site/PageHero";
@@ -6,15 +6,11 @@ import FormStatus from "@/components/site/FormStatus";
 import type { CareerPost } from "@/lib/supabase/types";
 import { formatDeadline, isClosed } from "@/components/company/deadline";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 interface CareerDetailPageProps {
     params: Promise<{ id: string }>;
     searchParams?: Promise<{ submitted?: string; error?: string; duplicate?: string }>;
-}
-
-export async function generateStaticParams() {
-    return (await getCareers()).map(({ id }) => ({ id }));
 }
 
 export default async function CareerDetailPage({ params, searchParams }: CareerDetailPageProps) {
