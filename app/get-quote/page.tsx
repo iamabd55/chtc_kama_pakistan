@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight } from "@/components/site/icons";
 import { getQuoteCategories, getQuoteProducts } from "@/lib/public-data";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import PageHero from "@/components/site/PageHero";
 import FormStatus from "@/components/site/FormStatus";
+
+export const metadata: Metadata = buildPageMetadata({
+    title: "Get a Price Quote",
+    description: "Request a price quote for any Al Nasir Motors commercial vehicle in Pakistan, including KAMA trucks and vans, EV trucks and buses. Our team replies with current pricing.",
+    path: "/get-quote",
+});
 
 export const revalidate = 60;
 

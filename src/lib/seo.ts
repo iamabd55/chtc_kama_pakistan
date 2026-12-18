@@ -34,6 +34,18 @@ export function absoluteUrl(pathname: string): string {
 
 export const DEFAULT_OG_IMAGE = absoluteUrl(FALLBACK_OG_IMAGE_PATH);
 
+export const SITE_NAME = "Al Nasir Motors Pakistan";
+
+const TRAILING_SITE_NAME = new RegExp(`\\s*[-|]\\s*${SITE_NAME}\\s*$`, "i");
+
+/**
+ * Removes a trailing " - Al Nasir Motors Pakistan" or " | Al Nasir Motors Pakistan".
+ * The root layout's title template adds it, so a title that already ends with it shows the name twice.
+ */
+export function stripSiteName(title: string): string {
+    return title.replace(TRAILING_SITE_NAME, "").trim() || title;
+}
+
 type BuildPageMetadataInput = {
     title: string;
     description: string;
@@ -52,6 +64,7 @@ export function buildPageMetadata({
     imageAlt = "Al Nasir Motors Pakistan",
 }: BuildPageMetadataInput): Metadata {
     const imageUrl = image ?? DEFAULT_OG_IMAGE;
+    title = stripSiteName(title);
 
     return {
         title,

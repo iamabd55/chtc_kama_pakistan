@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import PageHero from "@/components/site/PageHero";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
@@ -5,10 +7,11 @@ import ProductsExplorer from "@/components/products/ProductsExplorer";
 
 export const revalidate = 60;
 
-export const metadata = {
-    title: "Products - Al Nasir Motors Pakistan",
-    description: "Browse our full range of commercial vehicles - trucks, buses, EVs and more.",
-};
+export const metadata: Metadata = buildPageMetadata({
+    title: "Commercial Vehicles: Trucks, Vans, EV Trucks & Buses",
+    description: "Browse the full Al Nasir Motors range of commercial vehicles in Pakistan: mini trucks, light trucks, dumper trucks, EV trucks, vans and buses from KAMA, Kinwin and Joylong.",
+    path: "/products",
+});
 
 export default async function ProductsPage() {
     const supabase = createPublicServerClient();

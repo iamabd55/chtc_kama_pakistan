@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, ExternalLink } from "@/components/site/icons";
 import PageHero from "@/components/site/PageHero";
 import { BrandLogo } from "@/components/company/brandLogo";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
+
+export const metadata: Metadata = buildPageMetadata({
+    title: "CHTC KAMA, Kinwin & Joylong Brands in Pakistan",
+    description: "Explore the CHTC KAMA, Kinwin and Joylong commercial vehicle lineups available in Pakistan, from trucks and vans to buses, and request a price from Al Nasir Motors.",
+    path: "/brands",
+});
 
 export const revalidate = 60;
 

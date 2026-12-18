@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import { absoluteUrl } from "@/lib/seo";
+import { getStorageUrl } from "@/lib/supabase/storage";
 
 export const revalidate = 3600;
 
@@ -55,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             supabase.from("categories").select("slug, is_active").eq("is_active", true),
             supabase
                 .from("products")
-                .select("slug, updated_at, is_active, brand, category:categories(slug)")
+                .select("slug, updated_at, is_active, brand, thumbnail, category:categories(slug)")
                 .eq("is_active", true)
                 .neq("brand", "joylong"),
             supabase.from("dealers").select("id, is_active, created_at").eq("is_active", true),
@@ -78,6 +79,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                     lastModified: product.updated_at ? new Date(product.updated_at) : now,
                     changeFrequency: "weekly" as const,
                     priority: 0.7,
+                    ...(product.thumbnail ? { images: [getStorageUrl(product.thumbnail)] } : {}),
                 },
             ];
         });

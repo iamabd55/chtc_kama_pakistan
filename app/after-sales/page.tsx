@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight } from "@/components/site/icons";
 import PageHero from "@/components/site/PageHero";
@@ -8,6 +10,12 @@ import { getSiteContent } from "@/lib/supabase/siteContentServer";
 interface AfterSalesPageProps {
     searchParams?: Promise<{ submitted?: string; error?: string; ref?: string }>;
 }
+
+export const metadata: Metadata = buildPageMetadata({
+    title: "After-Sales Service, Parts & Warranty",
+    description: "Genuine spare parts, scheduled maintenance, warranty claims and service appointments for Al Nasir Motors commercial vehicles across Pakistan.",
+    path: "/after-sales",
+});
 
 export default async function AfterSalesPage({ searchParams }: AfterSalesPageProps) {
     const resolved = searchParams ? await searchParams : undefined;
