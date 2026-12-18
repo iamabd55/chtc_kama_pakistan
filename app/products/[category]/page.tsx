@@ -9,6 +9,8 @@ import PageHero from "@/components/site/PageHero";
 import { getStorageUrl } from "@/lib/supabase/storage";
 import CategoryProductGrid from "@/components/products/CategoryProductGrid";
 import { buildPageMetadata } from "@/lib/seo";
+import { spotlightFirst } from "@/lib/spotlight";
+import { CATEGORY_SEO } from "@/lib/seo-copy";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -42,9 +44,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     if (!category) return { title: "Category Not Found" };
 
+    const seo = CATEGORY_SEO[slug];
     return buildPageMetadata({
-        title: `${category.name} - Al Nasir Motors Pakistan`,
-        description: category.description ?? `Browse our ${category.name} range.`,
+        title: seo?.title ?? category.name,
+        description: seo?.description ?? category.description ?? `Browse our ${category.name} range.`,
         path: `/products/${slug}`,
         imageAlt: `${category.name} commercial vehicles by Al Nasir Motors Pakistan`,
     });
@@ -72,7 +75,7 @@ export default async function ProductCategoryPage({ params }: PageProps) {
         .neq("brand", "joylong")
         .order("created_at", { ascending: false });
 
-    const products = productsData ?? [];
+    const products = spotlightFirst(productsData ?? []);
 
     return (
         <>

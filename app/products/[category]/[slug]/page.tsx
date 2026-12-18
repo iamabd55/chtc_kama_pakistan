@@ -9,8 +9,10 @@ import type { Product, Category } from "@/lib/supabase/types";
 import PageHero from "@/components/site/PageHero";
 import ProductCard, { BRAND_LABELS } from "@/components/site/ProductCard";
 import ProductGallery from "@/components/products/ProductGallery";
+import OfficialBrandBadge, { isOfficialBrand } from "@/components/site/OfficialBrandBadge";
 import ProductInquiryForm from "@/components/products/ProductInquiryForm";
-import { buildPageMetadata } from "@/lib/seo";
+import { absoluteUrl, buildPageMetadata } from "@/lib/seo";
+import { PRODUCT_3D_VIEWERS } from "@/lib/spotlight";
 import type { Metadata } from "next";
 import { getPublicSiteSettings } from "@/lib/supabase/publicSettings";
 
@@ -154,9 +156,39 @@ export default async function ProductDetailPage({ params }: PageProps) {
             : [];
 
     const galleryExtraImages = dbExtraImages.length > 0 ? dbExtraImages : storageExtraImagePaths;
+    const viewer3d = PRODUCT_3D_VIEWERS[product.slug];
+
+    const brandLabel = BRAND_LABELS[product.brand] ?? product.brand;
+    const productUrl = absoluteUrl(`/products/${categorySlug}/${product.slug}`);
+    const schemaName = brandLabel && !product.name.toLowerCase().includes(brandLabel.toLowerCase())
+        ? `${brandLabel} ${product.name}`
+        : product.name;
+    const schemaImages = Array.from(new Set([product.thumbnail, ...galleryExtraImages].filter(Boolean).map((img) => getStorageUrl(img))));
+    const productSchema = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: schemaName,
+        description: product.meta_desc ?? product.short_description ?? `Learn more about the ${schemaName}.`,
+        ...(schemaImages.length > 0 ? { image: schemaImages } : {}),
+        brand: { "@type": "Brand", name: brandLabel },
+        ...(product.category?.name ? { category: product.category.name } : {}),
+        url: productUrl,
+    };
+    const breadcrumbSchema = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
+            { "@type": "ListItem", position: 2, name: "Products", item: absoluteUrl("/products") },
+            { "@type": "ListItem", position: 3, name: product.category?.name ?? "Products", item: absoluteUrl(`/products/${categorySlug}`) },
+            { "@type": "ListItem", position: 4, name: product.name, item: productUrl },
+        ],
+    };
 
     return (
         <>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema).replace(/</g, "\\u003c") }} />
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c") }} />
             <PageHero
                 compact
                 title={product.name}
@@ -164,7 +196,9 @@ export default async function ProductDetailPage({ params }: PageProps) {
                 back={{ href: `/products/${categorySlug}`, label: `Back to ${product.category?.name ?? "products"}` }}
                 meta={
                     <>
-                        <span>{BRAND_LABELS[product.brand] ?? product.brand}</span>
+                        {isOfficialBrand(product.brand)
+                            ? <OfficialBrandBadge brand={product.brand} />
+                            : <span>{BRAND_LABELS[product.brand] ?? product.brand}</span>}
                         {product.model_year && <span>Model {product.model_year}</span>}
                         {product.is_featured && <span className="tag tag-gold">Featured</span>}
                     </>
@@ -260,6 +294,22 @@ export default async function ProductDetailPage({ params }: PageProps) {
                                     </figure>
                                 ))}
                             </div>
+                        </div>
+                    )}
+
+                    {viewer3d && (
+                        <div className="mt-8 md:mt-10">
+                            <h2 data-words className="display title-lg">Explore in 3D</h2>
+                            <div className="panel relative mt-4 w-full overflow-hidden">
+                                <iframe
+                                    src={viewer3d.src}
+                                    title={viewer3d.title}
+                                    loading="lazy"
+                                    className="block w-full"
+                                    style={{ height: "clamp(340px, 58vw, 620px)", width: "100%", border: 0 }}
+                                />
+                            </div>
+                            <p className="mt-2 text-sm text-muted-foreground">Interactive visual approximation. Drag to rotate. Final specification may vary.</p>
                         </div>
                     )}
 

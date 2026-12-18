@@ -9,6 +9,8 @@ import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import type { Product } from "@/lib/supabase/types";
 import { buildPageMetadata } from "@/lib/seo";
+import { spotlightFirst } from "@/lib/spotlight";
+import { BRAND_SEO } from "@/lib/seo-copy";
 
 export const revalidate = 60;
 
@@ -35,9 +37,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const config = items.find((item) => item.slug === brand);
     if (!config) return { title: "Brand not found" };
 
+    const seo = BRAND_SEO[brand];
     return buildPageMetadata({
-        title: `${config.title || config.name} - CHTC brands Pakistan`,
-        description: config.intro || config.summary,
+        title: seo?.title ?? `${config.title || config.name} - CHTC brands Pakistan`,
+        description: seo?.description ?? (config.intro || config.summary),
         path: `/brands/${brand}`,
         imageAlt: `${config.name} commercial vehicles by Al Nasir Motors Pakistan`,
     });
@@ -63,10 +66,10 @@ export default async function BrandDetailPage({ params }: PageProps) {
             .eq("brand", brand)
             .order("is_featured", { ascending: false })
             .order("created_at", { ascending: false });
-        products = ((data ?? []) as RawBrandProduct[]).map((product) => ({
+        products = spotlightFirst(((data ?? []) as RawBrandProduct[]).map((product) => ({
             ...product,
             category: Array.isArray(product.category) ? (product.category[0] ?? null) : (product.category ?? null),
-        }));
+        })));
     }
 
     const officialUrl = config.officialUrl.trim();

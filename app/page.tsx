@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import HeroSection, { type HeroSlide } from "@/components/home/HeroSection";
+import ProductSpotlight, { getSpotlightProducts } from "@/components/home/ProductSpotlight";
 import RangeSection, { type RangeCategory } from "@/components/home/RangeSection";
 import ClientLogos from "@/components/site/ClientLogos";
 import BrandsSection from "@/components/home/BrandsSection";
@@ -12,6 +15,16 @@ import { getPublicSiteSettings } from "@/lib/supabase/publicSettings";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import { fetchClients } from "@/lib/leadership";
 import { getHomeDealers, getNavigation, getTestimonials } from "@/lib/public-data";
+
+// The root layout's title template does not apply to a page in the same segment, so this title is written out in full.
+export const metadata: Metadata = {
+    ...buildPageMetadata({
+        title: "CHTC KAMA Trucks, Vans, EV Trucks & Buses",
+        description: "Official KAMA vans and trucks in Pakistan: the KAMA SP7 14-seater van, SP6 11-seater van, X63 2-ton truck, mini trucks, electric trucks, dumpers and buses. Get the latest price.",
+        path: "/",
+    }),
+    title: "Al Nasir Motors Pakistan | CHTC KAMA Trucks, Vans, EV Trucks & Buses",
+};
 
 export const revalidate = 300;
 
@@ -45,7 +58,7 @@ async function fetchStorageSlides(): Promise<HeroSlide[]> {
 }
 
 export default async function HomePage() {
-    const [settings, home, labels, fabrication, categoryRows, dealers, testimonials, clients] = await Promise.all([
+    const [settings, home, labels, fabrication, categoryRows, dealers, testimonials, clients, spotlight] = await Promise.all([
         getPublicSiteSettings(),
         getSiteContent("home"),
         getSiteContent("global"),
@@ -54,6 +67,7 @@ export default async function HomePage() {
         getHomeDealers().catch(() => []),
         getTestimonials(3).catch(() => []),
         fetchClients(),
+        getSpotlightProducts().catch(() => []),
     ]);
 
     const configuredSlides: HeroSlide[] = (settings?.hero_slides ?? [])
@@ -79,6 +93,7 @@ export default async function HomePage() {
     return (
         <>
             <HeroSection slides={slides} content={home} categories={categories.map(({ name, slug }) => ({ name, slug }))} />
+            <ProductSpotlight products={spotlight} whatsappNumber={settings?.whatsapp_number} />
             <ClientLogos title={home.clientsTitle} text={home.clientsText} clients={clients} />
             <RangeSection categories={categories} content={home} />
             <BrandsSection content={home} />
