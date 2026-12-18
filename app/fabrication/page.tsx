@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import ClientLogos from "@/components/site/ClientLogos";
 import Image from "next/image";
 import { ArrowUpRight, Globe, Mail, MapPin, Phone } from "@/components/site/icons";
@@ -7,6 +9,12 @@ import { TeamGrid } from "@/components/company/Portrait";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import { getStorageUrl } from "@/lib/supabase/storage";
 import { fetchClients, fetchTeam } from "@/lib/leadership";
+
+export const metadata: Metadata = buildPageMetadata({
+    title: "Al-Bashir Custom Vehicle Fabrication",
+    description: "Al-Bashir Custom Fabrication builds ambulances, mortuary vehicles, fire and rescue vehicles, mobile health units and luxury vehicles in Pakistan, since 1987.",
+    path: "/fabrication",
+});
 
 export const revalidate = 300;
 

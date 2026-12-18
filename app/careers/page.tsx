@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, Briefcase } from "@/components/site/icons";
 import PageHero from "@/components/site/PageHero";
@@ -5,6 +7,12 @@ import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import { getCareers } from "@/lib/public-data";
 import type { CareerPost } from "@/lib/supabase/types";
 import { formatDeadline, isClosed } from "@/components/company/deadline";
+
+export const metadata: Metadata = buildPageMetadata({
+    title: "Careers",
+    description: "See open jobs at Al Nasir Motors Pakistan and apply online.",
+    path: "/careers",
+});
 
 export const revalidate = 300;
 

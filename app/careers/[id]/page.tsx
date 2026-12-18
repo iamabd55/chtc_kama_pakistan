@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import { getCareer } from "@/lib/public-data";
 import { notFound } from "next/navigation";
 import { Upload } from "@/components/site/icons";
@@ -11,6 +13,19 @@ export const dynamic = "force-dynamic";
 interface CareerDetailPageProps {
     params: Promise<{ id: string }>;
     searchParams?: Promise<{ submitted?: string; error?: string; duplicate?: string }>;
+}
+
+// loading.tsx starts streaming first, so a missing job still answers 200; Next.js marks that page noindex.
+export async function generateMetadata({ params }: CareerDetailPageProps): Promise<Metadata> {
+    const { id } = await params;
+    const job = (await getCareer(id)) as CareerPost | null;
+    if (!job) notFound();
+
+    return buildPageMetadata({
+        title: `${job.title} Job in ${job.location}`,
+        description: `Apply for the ${job.title} job (${job.department}, ${job.job_type}) at Al Nasir Motors Pakistan in ${job.location}. Deadline: ${formatDeadline(job.deadline)}.`,
+        path: `/careers/${id}`,
+    });
 }
 
 export default async function CareerDetailPage({ params, searchParams }: CareerDetailPageProps) {

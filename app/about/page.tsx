@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight } from "@/components/site/icons";
 import PageHero from "@/components/site/PageHero";
@@ -6,6 +8,12 @@ import { TeamGrid } from "@/components/company/Portrait";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import { fetchTeam } from "@/lib/leadership";
+
+export const metadata: Metadata = buildPageMetadata({
+    title: "About Us",
+    description: "Learn about Al Nasir Motors Pakistan, its history, leadership and partnerships in commercial vehicles across Pakistan.",
+    path: "/about",
+});
 
 export const revalidate = 300;
 

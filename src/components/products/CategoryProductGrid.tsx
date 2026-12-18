@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { Search, X } from "@/components/site/icons";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import ProductCard, { type GridProduct, productGridClass, productGridItemClass } from "@/components/site/ProductCard";
+import { pinRank } from "@/lib/spotlight";
 
 type SortOption = "featured" | "name-asc" | "name-desc" | "newest";
 
@@ -42,6 +43,7 @@ export default function CategoryProductGrid({ products, categorySlug, categoryNa
         return [...result].sort((a, b) => {
             switch (sort) {
                 case "featured":
+                    if (pinRank(a.slug) !== pinRank(b.slug)) return pinRank(a.slug) < pinRank(b.slug) ? -1 : 1;
                     if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
                     return a.name.localeCompare(b.name, "en");
                 case "name-asc":

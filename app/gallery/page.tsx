@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import { createPublicServerClient } from "@/lib/supabase/publicServer";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
 import type { GalleryItem } from "@/lib/supabase/types";
 import GalleryClient from "@/components/gallery/GalleryClient";
 import PageHero from "@/components/site/PageHero";
+
+export const metadata: Metadata = buildPageMetadata({
+    title: "Gallery",
+    description: "Photos and videos of Al Nasir Motors commercial vehicles, deliveries, events and facilities in Pakistan.",
+    path: "/gallery",
+});
 
 export const revalidate = 120;
 

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import { ArrowRight } from "@/components/site/icons";
 import { getPublicSiteSettings } from "@/lib/supabase/publicSettings";
 import { getSiteContent } from "@/lib/supabase/siteContentServer";
@@ -23,6 +25,12 @@ const SUBJECTS: Array<[value: string, label: string]> = [
 
 const toDialable = (value: string) => value.replace(/[^+\d]/g, "");
 const toWhatsAppDigits = (value: string) => value.replace(/\D/g, "");
+
+export const metadata: Metadata = buildPageMetadata({
+    title: "Contact Us",
+    description: "Contact Al Nasir Motors Pakistan by phone, email, WhatsApp or our contact form for vehicle prices, dealer locations, parts and service.",
+    path: "/contact",
+});
 
 export default async function ContactPage({ searchParams }: ContactPageProps) {
     const resolved = searchParams ? await searchParams : undefined;

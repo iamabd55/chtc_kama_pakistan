@@ -8,6 +8,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import type { Category } from "@/lib/supabase/types";
 import ProductCard, { BRAND_LABELS, type GridProduct, productGridClass, productGridItemClass } from "@/components/site/ProductCard";
 import { ITEMS_PER_PAGE, pageButtons } from "./pagination";
+import { pinRank } from "@/lib/spotlight";
 
 type SortOption = "featured" | "name-asc" | "name-desc" | "newest";
 
@@ -101,6 +102,7 @@ export default function ProductsExplorer({ categories, products }: ProductsExplo
         result = [...result].sort((a, b) => {
             switch (sort) {
                 case "featured":
+                    if (pinRank(a.slug) !== pinRank(b.slug)) return pinRank(a.slug) < pinRank(b.slug) ? -1 : 1;
                     if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
                     return a.name.localeCompare(b.name, "en");
                 case "name-asc":
