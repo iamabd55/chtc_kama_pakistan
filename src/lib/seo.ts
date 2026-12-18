@@ -20,12 +20,16 @@ function normalizeSiteUrl(url: string): string {
 
 export const SITE_URL = normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL ?? FALLBACK_SITE_URL);
 
-export const EFFECTIVE_SITE_URL = normalizeSiteUrl(
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ??
-    process.env.VERCEL_URL ??
-    FALLBACK_SITE_URL
-);
+/**
+ * Base for absolute URLs in the sitemap, robots.txt and structured data.
+ * Production always uses SITE_URL, the www address the canonical tags name: Vercel's
+ * VERCEL_PROJECT_PRODUCTION_URL is the bare domain, which now redirects to www.
+ * Preview deployments use their own URL so their images and links resolve.
+ */
+export const EFFECTIVE_SITE_URL =
+    process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_ENV === "production" || !process.env.VERCEL_URL
+        ? SITE_URL
+        : normalizeSiteUrl(process.env.VERCEL_URL);
 
 export function absoluteUrl(pathname: string): string {
     const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
