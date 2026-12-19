@@ -164,14 +164,15 @@ export default async function ProductDetailPage({ params }: PageProps) {
         ? `${brandLabel} ${product.name}`
         : product.name;
     const schemaImages = Array.from(new Set([product.thumbnail, ...galleryExtraImages].filter(Boolean).map((img) => getStorageUrl(img))));
-    const productSchema = {
+    // Google rejects Product markup that has no offer, review or rating, and prices are
+    // on request, so describe the page instead. Use Product once real prices are shown here.
+    const pageSchema = {
         "@context": "https://schema.org",
-        "@type": "Product",
+        "@type": "WebPage",
         name: schemaName,
         description: product.meta_desc ?? product.short_description ?? `Learn more about the ${schemaName}.`,
-        ...(schemaImages.length > 0 ? { image: schemaImages } : {}),
-        brand: { "@type": "Brand", name: brandLabel },
-        ...(product.category?.name ? { category: product.category.name } : {}),
+        ...(schemaImages.length > 0 ? { primaryImageOfPage: { "@type": "ImageObject", url: schemaImages[0] }, image: schemaImages } : {}),
+        about: { "@type": "Brand", name: brandLabel },
         url: productUrl,
     };
     const breadcrumbSchema = {
@@ -187,7 +188,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
     return (
         <>
-            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema).replace(/</g, "\\u003c") }} />
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema).replace(/</g, "\\u003c") }} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c") }} />
             <PageHero
                 compact
